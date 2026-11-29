@@ -304,27 +304,68 @@ void p7580_gem_job_bos_pre_signal_sync(void **bos, unsigned int bo_count)
 	}
 }
 
+/* gpu31-perf: runtime gating of the two per-frame cache-maintenance
+ * legs. The legacy model syncs every bound SHMEM page on every submit
+ * (CPU->GPU clean) and every job completion (GPU->CPU clean+invalidate).
+ * That is only needed when a CPU mapping can actually hold cache lines
+ * or a WC store buffer may still be draining:
+ *   - write leg: any live user VMA (WC writes), a dma-buf vmap, or a
+ *     VMA created since the last submit (cpu_dirty, unmapped again);
+ *   - read leg: a dma-buf vmap (cached alias) or a user VMA that opted
+ *     into P7580_GEM_CACHABLE; a WC user VMA reads DRAM directly.
+ * Bound device-only BOs (render targets, scanout) skip both. Debug
+ * readers call the invalidate helper directly. */
+unsigned int p7580_sync_mode;		/* 0 all, 1 gated, 2 off */
+unsigned long p7580_sync_pages_synced;
+unsigned long p7580_sync_pages_skipped;
+unsigned long p7580_sync_bo_synced;
+unsigned long p7580_sync_bo_skipped;
+
+static int p7580_bo_cpu_wrote(struct p7580_bo *bo)
+{
+	return bo->vma_refs || bo->vmap_count || bo->cpu_dirty;
+}
+
+static int p7580_bo_cpu_reads_cached(struct p7580_bo *bo)
+{
+	/* Only a cached user mapping needs the completion clean+invalidate.
+	 * prime vmap and the default user mmap are WC (no cache lines). */
+	return bo->vma_refs && (bo->cache_attr & P7580_GEM_CACHABLE);
+}
+
 void p7580_gem_job_done_sync(struct drm_gem_object *obj)
 {
+	struct p7580_bo *bo;
+
 	if (!obj)
 		return;
+	bo = to_p7580_bo(obj);
+	if (!p7580_bo_sync_ready(bo))
+		return;		/* CMA/imported/never-bound: no maintenance */
+	if (p7580_sync_mode == 2 ||
+	    (p7580_sync_mode == 1 && !p7580_bo_cpu_reads_cached(bo))) {
+		p7580_sync_pages_skipped += bo->nr_pages;
+		p7580_sync_bo_skipped++;
+		return;
+	}
 	/* gpu31-cachedir: completion = clean-then-invalidate. The old
 	 * bare dma_sync_single_for_cpu(BIDIRECTIONAL) invalidated
 	 * without writing back CPU-dirty lines first; anything the CPU
 	 * filled after the last submit clean was silently discarded
 	 * here. The clean is a no-op when no line is dirty. */
 	p7580_gem_invalidate_for_cpu(obj);
+	p7580_sync_pages_synced += bo->nr_pages;
+	p7580_sync_bo_synced++;
 }
 /* DEBUG-ONLY (gpu31-gpuwrite, strip before cutover): kernel-side word
- * readback. Guardrail: reuse the completion maintenance -- call
- * p7580_gem_job_done_sync first (clean-then-invalidate per bound
- * SHMEM page, gpu31-cachedir), then read one u32 via the kernel
- * linear map (kmap_atomic single-arg on this !HIGHMEM arm64 tree).
- * Without the invalidate the cached linear alias could serve stale
- * lines from an earlier read; without the clean a dirty CPU line
- * would be dropped. Never-bound CMA/imported follow job_done_sync's
- * no-op rules; unmapped pages fail ENOENT. No MMIO, no sleeps, no
- * locks. */
+ * readback. Guardrail: this kernel-side reader uses the cached linear
+ * alias, so call p7580_gem_invalidate_for_cpu() unconditionally
+ * (clean-then-invalidate per bound SHMEM page, gpu31-cachedir) instead
+ * of the gated completion leg; then read one u32 via kmap_atomic
+ * (single-arg on this !HIGHMEM arm64 tree). Without the invalidate the
+ * cached alias could serve stale lines; without the clean a dirty CPU
+ * line would be dropped. Never-bound CMA/imported no-op; unmapped pages
+ * fail ENOENT. No MMIO, no sleeps, no locks. */
 int p7580_gem_debug_read_word(struct drm_gem_object *obj, uint32_t offset,
 			      uint32_t *out)
 {
@@ -338,7 +379,7 @@ int p7580_gem_debug_read_word(struct drm_gem_object *obj, uint32_t offset,
 		return -EINVAL;
 	if (offset + sizeof(w) > obj->size)
 		return -EINVAL;
-	p7580_gem_job_done_sync(obj);
+	p7580_gem_invalidate_for_cpu(obj);
 	idx = offset >> PAGE_SHIFT;
 	if (idx >= bo->nr_pages || !bo->pages || !bo->pages[idx])
 		return -ENOENT;
@@ -387,6 +428,9 @@ void p7580_gem_debug_page_ledger(struct drm_gem_object *obj, const char *tag,
 	bo = to_p7580_bo(obj);
 	if (!bo->pages || idx >= bo->nr_pages || !bo->pages[idx])
 		return;
+	/* gpu31-perf: this reader uses the cached linear alias, and the
+	 * completion leg may be gated off; make its view DRAM truth. */
+	p7580_gem_invalidate_for_cpu(obj);
 	pg = bo->pages[idx];
 	kv = kmap_atomic(pg);
 	for (j = 0; j < 4; j++)
@@ -452,7 +496,46 @@ int p7580_gem_dma_bind(struct drm_gem_object *obj, struct device *dev)
 /* the doorbell rings. Unbound BOs are a no-op.                      */
 void p7580_gem_submit_sync(struct drm_gem_object *obj)
 {
+	struct p7580_bo *bo;
+
+	if (!obj)
+		return;
+	bo = to_p7580_bo(obj);
+	if (!p7580_bo_sync_ready(bo))
+		return;		/* CMA/imported/never-bound: no maintenance */
+	if (p7580_sync_mode == 2) {
+		p7580_sync_pages_skipped += bo->nr_pages;
+		p7580_sync_bo_skipped++;
+		return;
+	}
+	if (p7580_sync_mode == 1) {
+		if (bo->cached_dirty) {
+			/* Kernel wrote through the cached kmap alias
+			 * (chain shadow): real clean required. */
+			p7580_gem_clean_for_device(obj);
+			bo->cached_dirty = 0;
+			bo->cpu_dirty = 0;
+			p7580_sync_pages_synced += bo->nr_pages;
+			p7580_sync_bo_synced++;
+			return;
+		}
+		if (p7580_bo_cpu_wrote(bo)) {
+			/* WC user/vmap writes: no cache lines to clean,
+			 * but order the posted writes before the doorbell. */
+			wmb();
+			bo->cpu_dirty = 0;
+			p7580_sync_bo_synced++;
+			return;
+		}
+		p7580_sync_pages_skipped += bo->nr_pages;
+		p7580_sync_bo_skipped++;
+		return;
+	}
 	p7580_gem_clean_for_device(obj);
+	bo->cached_dirty = 0;
+	bo->cpu_dirty = 0;
+	p7580_sync_pages_synced += bo->nr_pages;
+	p7580_sync_bo_synced++;
 }
 
 /* gpu31-iova (stale-TLB lifetime fix): free-time GPU unmap.
@@ -1129,6 +1212,9 @@ static void p7580_gem_vm_get(struct p7580_bo *bo)
 {
 	if (bo->vma_refs++ == 0)
 		p7580_gem_map_pin(bo);
+	/* gpu31-perf: the CPU may write through this WC VMA and unmap
+	 * before the next SUBMIT; keep the submit clean until one runs. */
+	bo->cpu_dirty = 1;
 }
 
 /* Called with dev->struct_mutex held. A close without a matching

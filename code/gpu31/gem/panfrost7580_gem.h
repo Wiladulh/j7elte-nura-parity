@@ -122,6 +122,16 @@ struct p7580_bo {
 	 * imported pages belong to the exporter (bo->sgt). */
 	unsigned int vma_refs;
 	unsigned int map_pinned;
+	/* gpu31-perf: set when userspace creates a CPU mapping, cleared
+	 * after the next SUBMIT-side clean. Covers writes made through a
+	 * WC mapping that was unmapped before the submit, where vma_refs
+	 * is already zero again. */
+	unsigned int cpu_dirty;
+	/* Set when the kernel wrote BO contents through the cached linear
+	 * kmap alias (chain-shadow descriptors). Those lines must be
+	 * cleaned before the GPU reads the BO; userspace WC mappings have
+	 * no lines and need only a barrier. */
+	unsigned int cached_dirty;
 	/* COHERENCY_NONE DMA sync state (gpu31-coherency): bind-time
 	 * dma_map of the SHMEM pages for GPU access. dma_addrs[i] is
 	 * the bus address programmed into the GPU PTE (identity on
@@ -298,5 +308,14 @@ struct dma_buf *p7580_gem_prime_export(struct drm_device *dev,
 				       struct drm_gem_object *obj, int flags);
 struct drm_gem_object *p7580_gem_prime_import(struct drm_device *dev,
 					      struct dma_buf *dma_buf);
+
+/* gpu31-perf sync gating (gem.c). mode: 0 = legacy sync-all,
+ * 1 = skip BOs with no cacheable CPU consumer, 2 = skip all (debug).
+ * The page/BO counters are diagnostic only (races are benign). */
+extern unsigned int p7580_sync_mode;
+extern unsigned long p7580_sync_pages_synced;
+extern unsigned long p7580_sync_pages_skipped;
+extern unsigned long p7580_sync_bo_synced;
+extern unsigned long p7580_sync_bo_skipped;
 
 #endif /* PANFROST7580_GEM_H */

@@ -1480,6 +1480,12 @@ static int p7580_drv_shadow_write(struct drm_gem_object *obj, size_t off,
 		kunmap_atomic(kv);
 		done += n;
 	}
+	/* gpu31-perf: this write went through the cached linear alias, so
+	 * the submit clean must run even though the BO has no CPU mapping.
+	 * Without this the gated mode would hand the GPU stale shadow
+	 * descriptors. */
+	bo->cpu_dirty = 1;
+	bo->cached_dirty = 1;
 	return 0;
 }
 

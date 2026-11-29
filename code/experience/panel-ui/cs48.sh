@@ -7,6 +7,9 @@ chmod +x /usr/sbin/plasma-mobile-initial-start
 GPUD=/sys/bus/platform/devices/11400000.mali/power
 echo on > $GPUD/control 2>/dev/null
 [ "$(cat $GPUD/runtime_status 2>/dev/null)" = "active" ] || echo "WARN: GPU not active"
+# gpu31-perf: gated cache maintenance. Validated on int138/#48: 69.7 fps vs
+# 11.9 fps for a trivial client, 0 GPU ERR/TIMEOUT, screenshots pixel-identical.
+echo 1 > /sys/kernel/debug/p7580/sync_mode 2>/dev/null
 V=$(cat /sys/module/exynos_drm7580/version 2>/dev/null)
 [ "$V" = "int129" ] || { echo "module version [$V] != int102 - refusing to start"; exit 1; }
 echo "module version: $V"
@@ -17,6 +20,9 @@ if [ -f $RUN/bus.pid ]; then
 fi
 pkill -9 -f plasmashel[l]; pkill -9 -f kwin[_]wayland; pkill -9 -f kactivit[y]; pkill -9 -f "initial[_]start"
 sleep 3
+# gpu31-perf: start each session with small logs (root fs is ~98% full).
+: > /data/clean-kwin.log 2>/dev/null
+: > /data/clean-pshell.log 2>/dev/null
 rm -f $RUN/bus $RUN/bus.pid $RUN/wayland-0 $RUN/wayland-0.lock
 mkdir -p $RUN/config $RUN/cache $RUN/data $RUN/doc /data/tmp; chmod 700 $RUN
 grep -q fullscreenEnabled $RUN/config/kwinrc 2>/dev/null || printf '[Plugins]\nfullscreenEnabled=false\n' >> $RUN/config/kwinrc
@@ -25,7 +31,8 @@ export KWIN_DRM_NO_DIRECT_SCANOUT=1
 export XDG_RUNTIME_DIR=$RUN XDG_CONFIG_HOME=$RUN/config XDG_CACHE_HOME=$RUN/cache XDG_DATA_HOME=$RUN/data
 export XDG_SESSION_ID=kwin-try-noop
 export KWIN_DRM_DEVICES=/dev/dri/card0 KWIN_RENDER_NODES=/dev/dri/renderD128 KWIN_COMPOSE=O2ES QT_QPA_PLATFORM=wayland
-export QT_LOGGING_RULES="*=true"
+# gpu31-perf: per-frame Qt logging produced 50-64 MB logs and an OOM/black
+# screen. Default rule set only; keep the diagnostics we actually use.
 export PAN_MESA_DEBUG=noafbc
 export LD_PRELOAD=/home/user/addfb_shim.so
 export XCURSOR_THEME=breeze_cursors XCURSOR_SIZE=24

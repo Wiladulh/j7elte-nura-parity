@@ -75,6 +75,13 @@
  * (job->bos) + count; no refs taken or dropped. IRQ-safe. */
 void p7580_gem_job_bos_pre_signal_sync(void **bos, unsigned int bo_count);
 
+/* gpu31-perf: cache-maintenance gating (gem.c) + diagnostics. */
+extern unsigned int p7580_sync_mode;
+extern unsigned long p7580_sync_pages_synced;
+extern unsigned long p7580_sync_pages_skipped;
+extern unsigned long p7580_sync_bo_synced;
+extern unsigned long p7580_sync_bo_skipped;
+
 /* ------------------------------------------------------------------ */
 /* Bounded job-lifecycle tracing + always-on ERR diagnostics (errtrace). */
 /*                                                                     */
@@ -825,11 +832,16 @@ int p7580_job_irq(int irq, struct p7580_job_dev *jd)
 	status = p7580_readl(jd, P7580_JOB_INT_STAT);
 	if (!status)
 		return 0;	/* IRQ_NONE */
-	/* Bounded entry probe (numeric, unconditional): proves the line
-	 * fired and whether RAWSTAT ever latched without STAT (mask
-	 * wrong) versus neither latched (slot never executed). */
-	pr_info("p7580_job: irq-enter rawstat=0x%08x stat=0x%08x\n",
-		rawstat, status);
+	/* Bounded entry probe: proves the line fired and whether RAWSTAT
+	 * ever latched without STAT (mask wrong) versus neither latched
+	 * (slot never executed). gpu31-perf: charged to the same budget
+	 * as the per-job lines -- an unconditional print here costs a
+	 * dmesg write on every completed frame. */
+	if (jd->trace_left) {
+		jd->trace_left--;
+		pr_info("p7580_job: irq-enter rawstat=0x%08x stat=0x%08x\n",
+			rawstat, status);
+	}
 
 	for (j = 0; j < P7580_NUM_JOB_SLOTS; j++) {
 		uint32_t m = P7580_MK_JS_MASK(j);
@@ -1985,6 +1997,51 @@ static const struct file_operations p7580_job_dump_fops = {
 	.release = single_release,
 };
 
+/* gpu31-perf cache-maintenance knobs: mode 0 = legacy sync-all,
+ * 1 = gate on cacheable CPU consumers, 2 = skip all (benchmark only). */
+static int p7580_sync_mode_get(void *data, u64 *val)
+{
+	(void)data;
+	*val = p7580_sync_mode;
+	return 0;
+}
+
+static int p7580_sync_mode_set(void *data, u64 val)
+{
+	(void)data;
+	if (val > 2)
+		return -EINVAL;
+	p7580_sync_mode = (unsigned int)val;
+	return 0;
+}
+
+DEFINE_SIMPLE_ATTRIBUTE(p7580_sync_mode_fops, p7580_sync_mode_get,
+			p7580_sync_mode_set, "%llu\n");
+
+static int p7580_sync_stats_show(struct seq_file *m, void *v)
+{
+	(void)v;
+	seq_printf(m, "mode %u\n", p7580_sync_mode);
+	seq_printf(m, "pages_synced %lu\n", p7580_sync_pages_synced);
+	seq_printf(m, "pages_skipped %lu\n", p7580_sync_pages_skipped);
+	seq_printf(m, "bo_synced %lu\n", p7580_sync_bo_synced);
+	seq_printf(m, "bo_skipped %lu\n", p7580_sync_bo_skipped);
+	return 0;
+}
+
+static int p7580_sync_stats_open(struct inode *inode, struct file *file)
+{
+	return single_open(file, p7580_sync_stats_show, inode->i_private);
+}
+
+static const struct file_operations p7580_sync_stats_fops = {
+	.owner = THIS_MODULE,
+	.open = p7580_sync_stats_open,
+	.read = seq_read,
+	.llseek = seq_lseek,
+	.release = single_release,
+};
+
 static void p7580_job_debugfs_init(struct p7580_job_dev *jd)
 {
 	struct dentry *dir, *f;
@@ -2031,6 +2088,15 @@ static void p7580_job_debugfs_init(struct p7580_job_dev *jd)
 				&p7580_job_dump_fops);
 	if (IS_ERR_OR_NULL(f))
 		pr_info("p7580_job: dump knob unavailable\n");
+	/* gpu31-perf: A/B the cache-maintenance legs at runtime. */
+	f = debugfs_create_file("sync_mode", 0600, dir, jd,
+				&p7580_sync_mode_fops);
+	if (IS_ERR_OR_NULL(f))
+		pr_info("p7580_job: sync_mode knob unavailable\n");
+	f = debugfs_create_file("sync_stats", 0400, dir, jd,
+				&p7580_sync_stats_fops);
+	if (IS_ERR_OR_NULL(f))
+		pr_info("p7580_job: sync_stats knob unavailable\n");
 }
 
 static void p7580_job_debugfs_fini(struct p7580_job_dev *jd)
