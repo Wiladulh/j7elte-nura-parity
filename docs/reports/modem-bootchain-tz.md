@@ -298,3 +298,100 @@ in-image handler) because mode 0 returns 0xFEED0002 which the in-image handler
 cannot produce; the trailer is signature-shaped but unused; direct PMU writes
 will not abort (S-Boot leaves no TZPC/SFR lock, and the page is non-secure
 readable); TZSW's refusal reason (if E4 fails) is boot-image policy.
+
+---
+
+## 9. Live device evidence (session 2, kernel 3.10.108 #48)
+
+Device reachable via ssh (172.16.42.2 → .1). Read-only partition work only; no
+flashing, no reboot, no modem power.
+
+### 9.1 Resident bootloader ≠ package, but the same handler
+
+Partitions have no `/dev/block/by-name`; labels are in `/dev/disk/by-partlabel`
+(no `TZSW` label exists, and no `BOTA*` data):
+
+| label | dev | content found |
+|---|---|---|
+| — | `mmcblk0boot0` (4 MiB) | **the real sboot** — same header layout as the package (`10 00 00 00` + checksum), different checksum `1d6b3ed8`; last nonzero byte 0x1ffcf9; `Built : 15:18:47, Dec 28 2016` (package: `Dec 20 2017`) |
+| — | `mmcblk0boot1` | `cm.bin` (`CryptoManagerV20`, header identical to the package) |
+| `BOTA0`/`BOTA1` (p1/p2) | — | read back all-zero (unused) |
+| `RADIO` (p14) | 88 MiB | TOC container, but a **different CP build than the package**: BOOT CRC `0x54d582a3` (package `0x24d1e187`), MAIN size `0x02141498` / CRC `0xb64516b6` (package `0x02143a38` / `0x124a5825`) |
+| `PARAM` (p9) | — | same `adv-env.img` (`console=ram loglevel=4`) |
+
+The resident sboot (Dec 2016) has the **same CP-power handler at the same file
+offset 0x5488**, the same enable flag at `0x0203c2e0` (`adrp #0x1a000` +
+`#0x2e0`), the same `0x10460030` access, and the same sub→case table (byte table
+at `0xc8f8`: `{0x00,0x31,0x5f,0x71,0x7b}` → `0x5524/0x55e8/0x56a0/0x56e8/0x5710`).
+So every conclusion in §2 applies to the bootloader actually running.
+
+The SMC owner→handler table (`0x142b8`) is zero in **both** images, i.e. all
+owners select handler record 0 = `std_svc`/`tbase_oem_fastcall`, whose ID list
+then dispatches `0x82000700` to 0x5488. **No TZSW partition exists on this
+unit**, so there is no shipped Kinibi image for the fastcall to be routed to:
+the EL3 local handler of §2 is the implementation in use. (This supersedes the
+§7/E3 TZSW-dump plan; the TZSW image simply is not on the device.)
+
+### 9.2 The CP images carry a `shared_sigdata_t` at `image_end - 0x110`
+
+Both CP stages end with the structure the mode-0 handler looks for:
+
+* BOOT image (file 0x200..0x1a20), last 0x110 bytes at image offset 0x1710:
+  `u32 count = 2`, 12 zero bytes, then 2 × 0x80 bytes of hash/signature data.
+* MAIN image (file 0x1a20..0x2145458), at `end-0x110`: UTF-16LE name
+  (`…otim.c`), `u32 count = 2`, 12 zero bytes, 2 × 0x80 bytes of data.
+* The resident RADIO BOOT has the identical layout (`count = 2` at its
+  `end-0x110`).
+
+This matches S-Boot's own format strings (`shared_sigdata_t`, `HASH_INFO`,
+`ace_hash_sha_*`) and the code of the mode-0 path: the EL3 handler protects
+`[SHMEM, +size_boot)` and `[SHMEM+0x10000, +param3)` and calls `0x526c` /
+`0x5200` → `0xbed0` → `0x27bc`, which reads a descriptor at `region_end-0x110`
+(`ldr w2,[x1,x19]` after `sub x1,x1,#0x110`), copies 0x20 bytes and registers
+the entry with the SSS (`0x10080000`, `0x10050008`).
+
+Consequence: the second region's length (`param3`) must make
+`region_end-0x110` land on a valid descriptor. `j7elte-cbd` passes
+`toc->data_start` = **0x200**, so `region_end-0x110` lands at TOC offset
+0xF0 — inside the 512-byte TOC header, where the word is **0**. The mode-0
+handler then returns a non-zero FEED magic instead of 0 and **skips the
+`flag = 1` store at 0x55dc**, which is exactly why sub 3/4 then answer 8.
+
+### 9.3 Corrected reading of the mode-0 return
+
+* Success is `0`; the flag is written only on the `w0 == 0` path.
+* The observed `0xFEED0002` (log `return_value=-18022398`) is a **failure
+  magic**, not an ACK: the resident code path can only yield
+  `0xFEED0020` (built at `0x52e4: mov w2,#0x20; movk w2,#0xfeed,lsl16`) or a
+  value bubbled up from `0x5200`/`0xbed0`/`0x27bc`; the stock cbd's accept
+  table `{0x00FEED02,0x00FEED04,0xFEED0002}` merely tolerates it.
+* Therefore the earlier "TZ echoes 8" and "mode 0 accepted" readings are both
+  wrong: mode 0 failed, the flag stayed 0, and 8 is the constant "service
+  disabled" code.
+
+### 9.4 Verdict after live evidence
+
+The CP power gate is a **software state machine inside the resident S-Boot**
+(fully mapped in §2), not a firmware-authenticity verdict and not an
+inaccessible Kinibi policy. It opens when the mode-0 request returns 0. The
+CP images do carry signature descriptors that the secure world registers, so
+*modifying* the CP image would be the wrong direction — but Linux only ever
+needs to load the stock image unmodified.
+
+Bypass candidates, in order:
+
+1. **Fix the mode-0 geometry** (no keys, no exploit): pass a `size_main` that
+   makes the second protected region end on the MAIN image's
+   `shared_sigdata_t` (`0x2143a38` for the package image; the resident RADIO
+   value `0x02141498`), or place the MAIN image so the descriptor is there
+   when the request runs. Then the flag is set and `READ_CTRL`/`WRITE_CTRL`
+   start working.
+2. **Direct PMU write** to `0x10460030` (`CP_PWRON|CP_START = 0x0a`) after the
+   mode-0 request, bypassing the flag entirely. Blocked for userspace by
+   `CONFIG_DEVMEM=n` (`/dev/mem` absent) — needs a small module or a kernel
+   patch, i.e. the next kernel build, not a flash of anything new.
+3. Only if both fail: treat it as an EL3 policy that needs Samsung keys or an
+   exploit (not supported by any evidence yet).
+
+Also note for bring-up: use the **resident** RADIO firmware (88 MiB partition),
+not `parity/firmware/modem.bin` — the package CP build is different.
