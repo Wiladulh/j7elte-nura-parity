@@ -37,8 +37,11 @@
 /* Driver topology                                                    */
 /* ------------------------------------------------------------------ */
 #define P7580_NUM_JOB_SLOTS	P7580_JM_MAX_SLOTS
-#define P7580_MAX_IN_SYNCS	16u	/* cap on SUBMIT in_sync_count */
-#define P7580_MAX_SUBMIT_BOS	64u	/* cap on SUBMIT bo_handle_count */
+/* gpu31-perf: 64 BOs was too low for Mesa 26/KWin batches; the kernel
+ * returned -E2BIG (Mesa: "panfrost_batch_submit failed: 7") and KWin
+ * could exit. 128 covers UI scenes; in-sync 32 leaves headroom. */
+#define P7580_MAX_IN_SYNCS	32u	/* cap on SUBMIT in_sync_count */
+#define P7580_MAX_SUBMIT_BOS	128u	/* cap on SUBMIT bo_handle_count */
 
 /* Per-submit job: mirrors v5.2 struct panfrost_job (panfrost_job.h). */
 struct p7580_submit_job {

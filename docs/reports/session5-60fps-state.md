@@ -191,3 +191,74 @@ clean for BOs with no live CPU mapping. Expected saving: most of the 74 ms + 47 
   if reseat does not restore it, replace the digitizer/display assembly.
 - Session script cs48.sh updated: sets sync_mode=1 before KWin, drops QT_LOGGING_RULES=*=true,
   truncates per-session logs (md5 59fa880b17555a3d0915c5cf5725ff91, deployed).
+
+## Repo posting (2026-11-29 ~23:00 UTC)
+- Commit 44c77bc pushed to ejrydhfs/j7elte-nura-parity main: 0142 sync-gating patch
+  (325 lines, applies after 0141), canonical gem/jobs sources, cs48 perf defaults,
+  vibration/burn-in/modem/stock-coherency/session reports. Remote main verified.
+- Fork alosslessdev/j7elte-nura-parity was created only as a push fallback; its branch
+  gpu31-sync-gating-0142 was deleted. Repo shell remains because the alosslessdev token
+  lacks delete_repo scope; needs web delete or a delete_repo-scoped token.
+- A PR from the fork is impossible now: main already contains 44c77bc, so GitHub reports
+  "No commits between main and the branch". Direct merge is already done.
+
+## Touch correction (2026-11-29 ~23:00 UTC)
+- KWin log is decisive: `kwin_libinput: event2 - sec_touchscreen: device is a touch device`,
+  then `Could not touch down, there's no window under QPointF(...)` and orphan-move messages.
+- So mms_ts delivers ABS_MT/BTN events; KWin discards them because no window is found under
+  the touch point. The earlier frozen raw matrix / zero event captures followed TouchProbe's
+  side-effecting sysfs reads (device_disable/irq_disable are show handlers that disable the
+  controller/IRQ).
+- Real issue: window/containment mapping of the Plasma Mobile shell (empty Folio homescreen,
+  no fullscreen shell surface), not digitizer/driver.
+
+## Touch resolved (2026-11-29 ~23:05 UTC)
+- User confirms touching and DRAGGING A WINDOW works. Touch is functional.
+- Driver proof: event2 delivered ABS_MT release (96 B) and IRQ 9 advanced 111->115 after re-enable.
+- Earlier negatives: (a) TouchProbe read side-effecting sysfs attrs (device_disable/irq_disable
+  actually disable the controller/IRQ), (b) KWin discarded touches with "no window under" while
+  plasmashell surfaces were missing/crash-looping (/data/plasma.exit has 8 aborts/kills).
+- Root cause was UI surface/containment state, not hardware. No digitizer/connector work needed.
+- Remaining UI task: seed Folio favorites/pages so the homescreen/app launcher has content.
+
+## GPU load + stutter attribution (2026-11-29 ~23:15 UTC, mode 1)
+- Trace window (paired by seq, 44 jobs, wall 0.405 s, 108.6 jobs/s):
+  dispatch->fence avg 1.34 ms, median 0.28 ms, p95 11.63 ms, max 11.65 ms;
+  GPU duty ~14.5%; 4/44 jobs >8 ms. IRQ->fence handler now 0.02 ms (was 74 ms).
+- Live UI sample 20 s with qmlscene 720x1280 animation: 86.3 jobIRQ/s, KWin 109.9% CPU,
+  plasmashell 0.1% CPU, 0 p7580 ERR/TIMEOUT.
+- Read: GPU is not saturated on average (median job 0.28 ms), but a tail of ~11.6 ms jobs sits
+  at the 16.7 ms frame budget. Stutter is primarily KWin CPU/compositor-bound (>1 core), not GPU.
+- Next levers: stop re-mapping every file BO per submit (p7580_drv_map_file_bos), reduce Mesa BO
+  churn, consider direct scanout/overlays; fix plasmashell crash-loop/memory pressure.
+- Touch: fully working (user dragged a window); root cause was plasmashell surfaces missing plus
+  TouchProbe's side-effecting sysfs reads. No hardware work needed.
+- Modem: EL3 SMC 0x82000700 sub-0 returns FEED magic so flag stays 0; sub3/4 return 8. Bypass paths:
+  fix sub-0 request geometry or write CP_CTRL 0x10460030 directly (needs PMU probe/module).
+
+## UI CPU root cause: Qt clients on llvmpipe (2026-11-29 ~23:25 UTC)
+- KWin EGL = Mali-T720 MC2 (Panfrost), but EVERY Qt Quick client is software:
+  plasmashell 17900 and qmlscene both show QRhi OpenGL VENDOR Mesa / RENDERER llvmpipe
+  (LLVM 23.1.5, 128 bits), maps only libgallium, and spawn 4-8 llvmpipe-* threads.
+- plasmashell frame swap measured 244-1128 ms; this is the UI stutter/CPU ceiling.
+- eglinfo -B: EGL device #0 = Mali-T720 (Panfrost), device #1 = llvmpipe.
+  Mesa Wayland platform picks llvmpipe even with MESA_LOADER_DRIVER_OVERRIDE=panfrost,
+  DRI_PRIME=1 (+override). Strings show DRI_PRIME/GALLIUM_DRIVER/MESA_LOADER_DRIVER_OVERRIDE,
+  "DRI2: Device isn't of _EGL_DEVICE_DRM type", "vdrm_device_connect failed".
+- Launcher agent: plasmashell deadlock was Qt QProcess waitForDeadChild on a KIO tags:// worker
+  teardown (kernel 3.10 forkfd pipe path). Mitigation: disable kf6/kio/tags.so and KRunner
+  places/recentdocuments; Folio containment is id 4 (not 1); favourites seeded, pages=[[]].
+- New agents: StockGPUPerfRE (stock AFBC/HWC/kbase/DVFS techniques) and QtGPURenderRE
+  (why Wayland EGL picks llvmpipe; env/config/Mesa patch).
+- KWin CPU lever still pending: p7580_drv_map_file_bos maps all file BOs per submit.
+
+## KWin exit root cause: submit -E2BIG (2026-11-29 ~23:20 UTC)
+- /data/clean-kwin.log ended with 8x `MESA: error: panfrost_batch_submit failed: 7`; KWin then
+  disappeared (no exit message). errno 7 = E2BIG. Driver caps were 64 BOs / 16 in-syncs
+  (`P7580_MAX_SUBMIT_BOS`, `P7580_MAX_IN_SYNCS`); Mesa 26/KWin batches exceed 64.
+- Fix (patch 0143): caps 128 / 32; also skip p7580_drv_map_bo() for already-resident BOs
+  (iova_valid) in the per-submit file-BO walk (CPU reduction).
+- Kernel built: Image md5 cd2403c214499dc539a93904d755e363, stack frames 2080/3392 B (<16K).
+- Session was restarted with cs48: KWin 28184 + plasmashell 28234, mode 1, launcher favourites
+  visible (KWin screenshot): top status panel, homescreen wallpaper, bottom taskpanel with
+  settings/keyboard/spectacle/files/terminal icons.

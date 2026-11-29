@@ -1816,7 +1816,11 @@ static void p7580_drv_map_file_bos(struct p7580_drv *drv,
 	spin_unlock(&file_priv->table_lock);
 
 	for (i = 0; i < n; i++) {
-		p7580_drv_map_bo(drv, objs[i]);
+		/* gpu31-perf: map_bo is idempotent, but taking its locks
+		 * and walking bo_list for every resident BO on every submit
+		 * is pure overhead. Only new/unmapped BOs need the call. */
+		if (!to_p7580_bo(objs[i])->iova_valid)
+			p7580_drv_map_bo(drv, objs[i]);
 		drm_gem_object_unreference_unlocked(objs[i]);
 	}
 }
