@@ -7,9 +7,10 @@ chmod +x /usr/sbin/plasma-mobile-initial-start
 GPUD=/sys/bus/platform/devices/11400000.mali/power
 echo on > $GPUD/control 2>/dev/null
 [ "$(cat $GPUD/runtime_status 2>/dev/null)" = "active" ] || echo "WARN: GPU not active"
-# gpu31-perf: gated cache maintenance. Validated on int138/#48: 69.7 fps vs
-# 11.9 fps for a trivial client, 0 GPU ERR/TIMEOUT, screenshots pixel-identical.
-echo 1 > /sys/kernel/debug/p7580/sync_mode 2>/dev/null
+# gpu31-perf: mode 1 (fully gated) produced GPU recoveries/tiler-hang under the
+# real shell; keep the coherent legacy sync until the submit-clean-only variant
+# (mode 3) is validated. Test clients can switch modes at runtime.
+echo 0 > /sys/kernel/debug/p7580/sync_mode 2>/dev/null
 V=$(cat /sys/module/exynos_drm7580/version 2>/dev/null)
 [ "$V" = "int129" ] || { echo "module version [$V] != int102 - refusing to start"; exit 1; }
 echo "module version: $V"
@@ -47,10 +48,10 @@ QT_QPA_PLATFORM=offscreen /usr/libexec/kactivitymanagerd >/dev/null 2>&1 &
 sleep 1
 kded6 >/dev/null 2>&1 &
 sleep 1
-# gpu31-perf: Mesa 26.3 Wayland picks KWin's card0 dmabuf tranche, gets no render
-# node and silently falls back to llvmpipe. The shim substitutes renderD128 at the
-# libdrm boundary; until the libEGL patch is built, this puts the shell on Mali-T720.
-setsid nohup sh -c 'while true; do LD_PRELOAD=/usr/local/lib/nura-devsel.so plasmashell >> /data/clean-pshell.log 2>&1; echo PLASMA_EXIT=$? >> /data/plasma.exit; echo "--- restart $(date) ---" >> /data/clean-pshell.log; sleep 2; done' >/dev/null 2>&1 </dev/null &
+# gpu31-perf: the devsel shim (/usr/local/lib/nura-devsel.so) puts Qt on Panfrost,
+# but the GPU shell currently triggers recoveries/tiler-hang, so it is NOT preloaded
+# here. It remains installed for isolated qmlscene tests until the driver is stable.
+setsid nohup sh -c 'while true; do plasmashell >> /data/clean-pshell.log 2>&1; echo PLASMA_EXIT=$? >> /data/plasma.exit; echo "--- restart $(date) ---" >> /data/clean-pshell.log; sleep 2; done' >/dev/null 2>&1 </dev/null &
 sleep 12
 echo "== mobileshell names: $(qdbus6 2>/dev/null | grep -ic mobileshell)"
 echo "== fb errors: $(grep -c 'Failed to create framebuffer' /data/clean-kwin.log)"

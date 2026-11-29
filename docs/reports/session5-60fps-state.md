@@ -322,3 +322,82 @@ clean for BOs with no live CPU mapping. Expected saving: most of the 74 ms + 47 
   a renderD128 fd; `/usr/local/lib/nura-devsel.so` preloaded for plasmashell in cs48.
 - Still unstable: KWin/plasmashell log `panfrost_batch_submit failed: 7`, plasmashell
   137/134 exits, ~116 MB available after cache drop. Chain cap fix pending flash.
+
+## STATE SNAPSHOT 2026-11-30 00:0x UTC (post-compaction reference)
+Device: Galaxy J7 j7elte, kernel 3.10.108 #50 (int140 image), display module int129,
+KWin 6.8.3 + Plasma Mobile 6.8.3 on Wayland. SSH user@172.16.42.1 password nura,
+root via setuid `rootshell`; askpass /tmp/ap.sh; TWRP adb serial 3300c2b1c58e235b.
+
+Current deployed config (stable fallback):
+- cs48.sh: sync_mode=0 (legacy coherent), NO devsel LD_PRELOAD for plasmashell.
+  The shim .so remains at /usr/local/lib/nura-devsel.so for isolated qmlscene tests.
+- Mode 1 (full gating) gave 69.7 fps small / ~57-60 full-screen BUT produced GPU
+  recoveries and "tiler did not idle on power-off" under the real shell, panel
+  flashing/black. Treat mode 1 as experimental; mode 3 (submit clean only) is the
+  proposed safe fast mode, not implemented yet.
+- Frame budget: GPU median job 0.28 ms, p95 11.6 ms, duty ~14.5%; GPU is not the
+  bottleneck. CPU was dominated by Qt clients on llvmpipe.
+
+llvmpipe root cause/fix (posted):
+- KWin dmabuf v6 feedback: no main_device, first tranche 226:0 (/dev/dri/card0, no
+  render node); Mesa 26.3 takes first tranche, loader_get_render_node fails, no retry,
+  eglInitialize falls back to ForceSoftware -> llvmpipe.
+- Fix: Mesa libEGL 2-line patch (skip tranche when fd_render_gpu == -1) in
+  code/userspace/mesa/0001-egl-wayland-skip-sampling-tranche-without-render-node.patch;
+  zero-build shim code/userspace/mesa/devsel-shim.c. Prove with
+  /tmp/finaltest.sh: B/D -> Mali-T720 MC2, 0 llvmpipe threads, renderD128 fd.
+- Landmine removed: /etc/profile.d/j7elte-softgl.sh (LIBGL_ALWAYS_SOFTWARE=1) renamed
+  .disabled.
+- GPU shell with shim rendered full UI (screenshot) but crashes/recoveries made it
+  unstable; hence shim removed from cs48 for now.
+
+Kernel patches (posted, main):
+- 44c77bc 0142 sync gating (mode 0/1/2, cpu_dirty/cached_dirty, WC wmb, debugfs).
+- 05a0da3 0143 submit caps 64->128 BOs, 16->32 syncs, skip resident BO remap.
+- 457de33 Mesa libEGL patch + devsel shim + gpu-llvmpipe-root-cause.md.
+- e85ef2f 0144 chain cap 16->64 + rate-limited cap logging.
+- Suspicion: chain >16 jobs or mode1 WC barrier still causes GPU hangs/recoveries;
+  E2BIG (errno 7) was the chain cap, not BO count. int140 KERR=0 but recoveries and
+  "tiler did not idle on power-off, aborting suspend" appear.
+
+Reboot regression:
+- Direct `reboot` from Nura hangs pre-userspace (ping/rndis, no sshd); TWRP
+  Reboot->System boots the same image in <1 min. User says this worked in int49 days
+  and is a post-int49 regression. RebootFix subagent assigned; no result yet.
+- Workaround for every kernel cycle: flash from running system, then TWRP reboot.
+- Do NOT use direct reboot for testing until fixed.
+
+Build/flash notes:
+- Kernel tree: /run/media/asdf/db69437b-ed35-414a-8bd1-bade16b06830/j7k/gpu31/scratch-k94
+- Build: make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- KCFLAGS="-Wno-error" -j$(nproc) Image
+- Pack: python3 /home/asdf/Downloads/pack_boot.py /tmp/boot-int133.img <Image> /tmp/ramdisk-trace2.img <out>
+  (traced ramdisk logs /data/boot-trace.log; clean stock ramdisk is /tmp/ramdisk.img)
+- int140: /tmp/boot-int140.img md5 4f6c313d6688a25095a94b34341432b2, p10 readback verified.
+- Rollback: /tmp/boot-int133.img md5 0e3a67275ff735ca9574acec801320e9; /data/boot-int133.img.
+
+Open work:
+1. Stable GPU shell: decide mode3 vs mode1 and fix GPU recovery/tiler hang before
+   re-enabling shim/Mesa fix for plasmashell.
+2. Verify launcher app grid and app launch (favourites dock visible; app grid not).
+3. Reboot regression fix (RebootFix agent).
+4. Modem: EL3 CP power gate identified; PMU probe/next steps need approval.
+5. Touch: fully working; earlier failures were plasmashell surfaces + side-effecting
+   sysfs reads.
+
+## Rollback to int133 for stability (2026-11-30 ~00:30 UTC)
+- int140 (#50, chain cap 64) with mode 0/no shim still produced KWin main-thread hangs:
+  ScreenShot2 DBus no-reply, cursor-only black screen, repeated
+  "panfrost: tiler did not idle on power-off, aborting suspend". GPU recoveries persist.
+- Decision: restore known-good int133 (#46) to get a usable phone; GPU fast-path work
+  continues from the posted patches (0142/0143/0144, Mesa libEGL patch/shim) later.
+- int133 dd verified: readback md5 0e3a67275ff735ca9574acec801320e9.
+- Reboot regression still UNFIXED; RebootFix was killed before output and has been revived.
+  Direct reboot still requires TWRP Reboot->System.
+
+## int133 warm boot still has KWin main-thread hang (2026-11-30 ~00:05 UTC)
+- int133 restored/rebooted via TWRP; KWin 4206 + plasmashell 4443 alive, p7580 jobs completing
+  (~14 IRQ/s), but ScreenShot2 DBus no-reply and log "kwin_wayland_drm: main thread was
+  hanging temporarily", framebuffer capture black.
+- This persists on the known-good kernel, so it is likely a warm-reset GPU/display/PM state
+  or rootfs/session issue, not the 0142-0144 patches. Next: cold boot (power off, battery/
+  15 s Power, power on) to reset hardware; then re-verify UI. Do not flash again before that.
