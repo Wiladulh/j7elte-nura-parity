@@ -335,7 +335,9 @@ static inline int p7580_jc_valid(uint64_t jc)
 /*   word 5: dep1 low16 / dep2 high16                                  */
 /*   words 6..7: next_job (32-bit form uses word 6 only)               */
 /* ------------------------------------------------------------------ */
-#define P7580_CHAIN_MAX_JOBS		16u
+/* gpu31-perf: Mesa 26/KWin chains exceed 16 nodes; hitting the cap returned
+ * -E2BIG (Mesa: "panfrost_batch_submit failed: 7") and stalled the frame. */
+#define P7580_CHAIN_MAX_JOBS		64u
 /* Shadow slot stride: 192 B is the largest Midgard job aggregate      */
 /* (Midgard Tiler Job, midgard.xml), padded to one cache-line pair.   */
 #define P7580_CHAIN_SLOT_STRIDE		256u

@@ -1,0 +1,33 @@
+gpu31: raise chain job cap to 64 and log cap hits
+
+Mesa 26/KWin submit chains exceed the 16-node split cap; the driver returned
+-E2BIG and Mesa logged "panfrost_batch_submit failed: 7", stalling frames
+and sometimes killing KWin. Raise P7580_CHAIN_MAX_JOBS to 64 (stack frame
+5840 B) and rate-limit log the cap hit with node/BO/sync counts.
+
+diff --git a/drivers/gpu/drm/panfrost/panfrost7580_jm_hw.h b/drivers/gpu/drm/panfrost/panfrost7580_jm_hw.h
+--- a/drivers/gpu/drm/panfrost/panfrost7580_jm_hw.h
++++ b/drivers/gpu/drm/panfrost/panfrost7580_jm_hw.h
+@@ -335,7 +335,9 @@
+ /*   word 5: dep1 low16 / dep2 high16                                  */
+ /*   words 6..7: next_job (32-bit form uses word 6 only)               */
+ /* ------------------------------------------------------------------ */
+-#define P7580_CHAIN_MAX_JOBS		16u
++/* gpu31-perf: Mesa 26/KWin chains exceed 16 nodes; hitting the cap returned
++ * -E2BIG (Mesa: "panfrost_batch_submit failed: 7") and stalled the frame. */
++#define P7580_CHAIN_MAX_JOBS		64u
+ /* Shadow slot stride: 192 B is the largest Midgard job aggregate      */
+ /* (Midgard Tiler Job, midgard.xml), padded to one cache-line pair.   */
+ #define P7580_CHAIN_SLOT_STRIDE		256u
+diff --git a/drivers/gpu/drm/panfrost/panfrost7580_submit.c b/drivers/gpu/drm/panfrost/panfrost7580_submit.c
+--- a/drivers/gpu/drm/panfrost/panfrost7580_submit.c
++++ b/drivers/gpu/drm/panfrost/panfrost7580_submit.c
+@@ -1983,6 +1983,8 @@
+ 			uint64_t next;
+ 
+ 			if (nodes == P7580_CHAIN_MAX_JOBS) {
++				printk_ratelimited(KERN_ERR "p7580_submit: chain cap hit nodes=%u bo=%u sync=%u\n",
++						   nodes, nr, nf);
+ 				ret = (int)p7580_submit_err("chain", -E2BIG);
+ 				goto err_split;
+ 			}

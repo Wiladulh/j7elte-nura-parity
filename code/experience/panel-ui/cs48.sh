@@ -47,7 +47,10 @@ QT_QPA_PLATFORM=offscreen /usr/libexec/kactivitymanagerd >/dev/null 2>&1 &
 sleep 1
 kded6 >/dev/null 2>&1 &
 sleep 1
-setsid nohup sh -c 'while true; do plasmashell >> /data/clean-pshell.log 2>&1; echo PLASMA_EXIT=$? >> /data/plasma.exit; echo "--- restart $(date) ---" >> /data/clean-pshell.log; sleep 2; done' >/dev/null 2>&1 </dev/null &
+# gpu31-perf: Mesa 26.3 Wayland picks KWin's card0 dmabuf tranche, gets no render
+# node and silently falls back to llvmpipe. The shim substitutes renderD128 at the
+# libdrm boundary; until the libEGL patch is built, this puts the shell on Mali-T720.
+setsid nohup sh -c 'while true; do LD_PRELOAD=/usr/local/lib/nura-devsel.so plasmashell >> /data/clean-pshell.log 2>&1; echo PLASMA_EXIT=$? >> /data/plasma.exit; echo "--- restart $(date) ---" >> /data/clean-pshell.log; sleep 2; done' >/dev/null 2>&1 </dev/null &
 sleep 12
 echo "== mobileshell names: $(qdbus6 2>/dev/null | grep -ic mobileshell)"
 echo "== fb errors: $(grep -c 'Failed to create framebuffer' /data/clean-kwin.log)"

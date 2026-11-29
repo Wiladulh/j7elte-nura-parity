@@ -1983,6 +1983,8 @@ ret = (int)p7580_submit_err("bo", -ENOENT);
 			uint64_t next;
 
 			if (nodes == P7580_CHAIN_MAX_JOBS) {
+				printk_ratelimited(KERN_ERR "p7580_submit: chain cap hit nodes=%u bo=%u sync=%u\n",
+						   nodes, nr, nf);
 				ret = (int)p7580_submit_err("chain", -E2BIG);
 				goto err_split;
 			}

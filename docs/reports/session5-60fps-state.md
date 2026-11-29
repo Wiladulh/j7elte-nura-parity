@@ -262,3 +262,63 @@ clean for BOs with no live CPU mapping. Expected saving: most of the 74 ms + 47 
 - Session was restarted with cs48: KWin 28184 + plasmashell 28234, mode 1, launcher favourites
   visible (KWin screenshot): top status panel, homescreen wallpaper, bottom taskpanel with
   settings/keyboard/spectacle/files/terminal icons.
+
+## int139 (caps 128/32 + skip-map) flashed 2026-11-29 23:21 UTC
+- Patch 0143 committed/pushed: 05a0da3 (main).
+- /tmp/boot-int139.img md5 0aceb5fc2f61872c3f0be9214141b0b5; p10 readback identical.
+- After reboot: ping answers, 22/tcp closed (initramfs stage), waiting for userspace.
+  Traced ramdisk present; if it hangs, TWRP can read /data/boot-trace.log.
+- Expected next: verify kwin log has no `panfrost_batch_submit failed: 7`, KWin stable,
+  measure submit CPU / frame rate.
+
+## llvmpipe root cause + fix (2026-11-29 ~23:30 UTC)
+- KWin's zwp_linux_dmabuf_v1 v6 feedback has NO main_device and lists
+  target_device=226:0 (/dev/dri/card0, KMS-only) first, then 226:128 (renderD128).
+- Mesa 26.3 platform_wayland.c:2654-2663 takes the FIRST sampling tranche, calls
+  loader_get_render_node(226:0) -> NULL (card0 has primary node only), leaves
+  fd_render_gpu=-1, and never tries the next tranche. eglInitialize then retries
+  zink and finally ForceSoftware -> wayland swrast -> llvmpipe.
+- No env can fix it (WAYLAND_DRM_DEVICE doesn't exist; MESA_LOADER_DRIVER_OVERRIDE,
+  DRI_PRIME, EGL_PLATFORM=device need the fd that is never opened). strace showed
+  no /dev/dri open by eglinfo -p wayland.
+- Fixes: (1) 2-line Mesa libEGL patch: only break when fd_render_gpu != -1
+  (/tmp/mesa-26.3-wayland-tranche.patch); (2) zero-build LD_PRELOAD shim
+  /tmp/devsel.c that substitutes the render-capable device at the loader boundary;
+  (3) KWin-side tranche ordering (needs KWin rebuild, not preferred).
+- Landmine: /etc/profile.d/j7elte-softgl.sh exports LIBGL_ALWAYS_SOFTWARE=1 for
+  login shells; must be disabled (plasmashell from cs48 is not a login shell, but
+  any login-shell Qt client is forced to swrast).
+- int139 (caps 128/32 + skip-map, patch 0143 pushed as 05a0da3) flashed; phone is
+  in the slow initramfs stage, waiting for sshd to run finaltest.sh.
+
+## Stock GPU perf RE (2026-11-29) — docs/reports/gpu-ui-perf-stock-vs-ours.md
+- AFBC is a non-goal on T720: gralloc AFBC default property is 0, and Mesa panfrost
+  requires arch>=5 (T720 is arch4). PAN_MESA_DEBUG=noafbc costs nothing.
+- Stock HWC uses up to windows-1 (2) client overlays + FB target on 3 DECON windows;
+  GPU composition only on unsupported format/rotation/scale/window exhaustion.
+  Direct scanout is the safe first win for KWin; overlays need a zpos property and
+  ARGB-premult color tests (our plane remap is BLENDING_NONE-gated).
+- Stock kbase: interactive DVFS 160-800MHz, one atom/frame, zero per-frame cache
+  maintenance (UI BOs noncached). Our mode-1 gating matches; remaining costs are
+  O(all file BOs) map walk (now skip-resident in 0143) and WAIT_BO.
+- Ranked: 1) fix Qt EGL llvmpipe, 2) unset KWIN_DRM_NO_DIRECT_SCANOUT, 3) zpos+overlays,
+  4) map_file_bos O(new), 5) devfreq min 420MHz, 6) triple buffering (RAM risk),
+  7) PAN_MESA_DEBUG=nocache A/B.
+
+## Posted to main (2026-11-29 23:33 UTC)
+- 05a0da3: kernel 0143 (submit caps 128/32, skip resident-BO remap).
+- 457de33: Mesa 26.3 libEGL fix (skip Wayland dmabuf tranches without a render node),
+  devsel-shim.c, and docs/reports/gpu-llvmpipe-root-cause.md.
+- Phone still in int139 initramfs stage (ping only, 22 closed) after 12+ min; no TWRP/adb.
+  Next physical step: TWRP -> Reboot -> System (clean reboot path booted the same traced
+  ramdisk in <1 min before). If that fails, restore /data/boot-int133.img.
+
+## E2BIG is the chain cap, not BO count (2026-11-29 ~23:45 UTC)
+- Only -E2BIG in submit is `nodes == P7580_CHAIN_MAX_JOBS` (16) in the chain split;
+  Mesa 26/KWin chains exceed 16 nodes. Patch 0144 raises it to 64 and rate-limit logs
+  the cap hit (nodes/BO/sync) so dmesg identifies the true chain length.
+- 0143 caps (BO 128 / sync 32) did not remove the errors; they were a different limit.
+- Shim deployed: plasmashell now reports 0 llvmpipe threads (QSGRenderThread only) and
+  a renderD128 fd; `/usr/local/lib/nura-devsel.so` preloaded for plasmashell in cs48.
+- Still unstable: KWin/plasmashell log `panfrost_batch_submit failed: 7`, plasmashell
+  137/134 exits, ~116 MB available after cache drop. Chain cap fix pending flash.

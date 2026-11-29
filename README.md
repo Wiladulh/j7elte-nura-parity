@@ -25,7 +25,7 @@ cross-compilation, static analysis and emulated selftests.
 | [`patches/`](patches/) | 27 patches + series apply/header files |
 | [`code/userspace/`](code/userspace/) | RIL, GPS, camera, sensors, audio, connectivity, GPU sources |
 | [`code/pmaports/`](code/pmaports/) | 13 package recipes under `device/archived` |
-| [`code/gpu31/`](code/gpu31/) | panfrost7580 + DECON/DSIM KMS driver sources; `driver/0141-*.patch` is the complete pristine→#46 kernel patch, `driver/0142-*.patch` is the #48 per-frame sync-gating increment and `driver/0143-*.patch` raises the submit BO/sync caps and skips resident-BO remapping (apply in order) |
+| [`code/gpu31/`](code/gpu31/) | panfrost7580 + DECON/DSIM KMS driver sources; `driver/0141-*.patch` is the complete pristine→#46 kernel patch, `driver/0142-*.patch` is the #48 per-frame sync-gating increment and `driver/0143-*.patch` raises the submit BO/sync caps and skips resident-BO remapping, `driver/0144-*.patch` raises the chain-job cap (apply in order) |
 | [`build/`](build/) | Latest working kernel #46 `Image` (18,309,384 B), int129 `exynos-drm7580.ko`, 3 DTBs, `System.map`, final config, build/verify scripts |
 | [`sessions/`](sessions/) | Verbatim omp transcripts of the four sessions, photo companions, full archive |
 | [`session/`](session/) | Full and no-artifacts omp session archives |
