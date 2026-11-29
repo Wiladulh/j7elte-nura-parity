@@ -1,0 +1,39 @@
+From: Nura j7elte bring-up
+Subject: [PATCH] egl/wayland: skip sampling tranches without a render node
+
+dri2_initialize_wayland_drm_extensions() picks the first sampling tranche of
+the compositor's dma-buf feedback when no main_device is sent (dmabuf v4+).
+A compositor can list a device that a client cannot use to render: KWin 6.8
+puts its "main" render device first, and on a split KMS/GPU setup that can be
+the KMS device (here /dev/dri/card0, dev_t 226:0), which has no DRM render
+node. loader_get_render_node() then returns NULL, dri2_wl_init_display_dev()
+bails silently, fd_render_gpu stays -1, dri2_initialize_wayland_drm() fails,
+and eglInitialize() falls back to ForceSoftware -> wayland swrast (llvmpipe).
+
+Keep walking the tranches until one yields a usable render node.
+---
+ src/egl/drivers/dri2/platform_wayland.c | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/src/egl/drivers/dri2/platform_wayland.c b/src/egl/drivers/dri2/platform_wayland.c
+--- a/src/egl/drivers/dri2/platform_wayland.c
++++ b/src/egl/drivers/dri2/platform_wayland.c
+@@ -2651,13 +2651,16 @@ dri2_initialize_wayland_drm_extensions(struct dri2_egl_display *dri2_dpy)
+       zwp_linux_dmabuf_feedback_v1_destroy(dri2_dpy->wl_dmabuf_feedback);
+       dri2_dpy->wl_dmabuf_feedback = NULL;
+ 
+-      /* For dmabuf v6 we don't get a main device, use the first tranch suitable for sampling as default */
++      /* For dmabuf v6 we don't get a main device, use the first tranch suitable
++       * for sampling as default.  A compositor may list a device that has no
++       * render node first (e.g. a KMS-only device); skip it and keep looking. */
+       if (dri2_dpy->fd_render_gpu == -1) {
+          util_dynarray_foreach(&dri2_dpy->dmabuf_feedback.tranches,
+                                struct dmabuf_feedback_tranche, tranche) {
+             if ((tranche->flags & ZWP_LINUX_DMABUF_FEEDBACK_V1_TRANCHE_FLAGS_SAMPLING) != 0) {
+                dri2_wl_init_display_dev(dri2_dpy, tranche->target_device);
+-               break;
++               if (dri2_dpy->fd_render_gpu != -1)
++                  break;
+             }
+          }
+       }
