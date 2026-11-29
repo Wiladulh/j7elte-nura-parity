@@ -401,3 +401,53 @@ Open work:
 - This persists on the known-good kernel, so it is likely a warm-reset GPU/display/PM state
   or rootfs/session issue, not the 0142-0144 patches. Next: cold boot (power off, battery/
   15 s Power, power on) to reset hardware; then re-verify UI. Do not flash again before that.
+
+## Dark-screen pattern clarified (2026-11-30 ~00:10 UTC)
+- User observation: on "going dark", wallpaper + top bar go black while bottom taskpanel icons
+  remain drawn but dark (not disappearing). This suggests a dim/blank overlay (KWin dimscreen /
+  idle DPMS), not a surface crash. KWin 6.8 loads a `dimscreen` effect; powerdevil is absent, so
+  idle dim can trigger autonomously.
+- Distinguish from the earlier cursor-only black: that was a real KWin main-thread hang
+  (ScreenShot2 no-reply, "kwin_wayland_drm: main thread was hanging temporarily").
+- Plan after cold boot: unload/disable `dimscreen` via org.kde.KWin /Effects and kwinrc, watch
+  whether dark episodes stop; verify touch wakes if not.
+
+## Reboot bisect result (2026-11-30 ~00:15 UTC)
+- `sync; reboot -n -f` (skips init/OpenRC and sync) DID reset the phone: port 22 reopened ~70s later.
+  => kernel_restart_prepare / notifiers / device_shutdown are fine; the hang is on the warm-reset
+  boot side or in userspace shutdown BEFORE reboot(2).
+- However the next boot then wedges: TCP 22 accepts but no SSH banner for 30 s; ping 0.17 ms.
+  sshd listener is up, children block (likely filesystem I/O or /usr//data bind state).
+- Old-boot rc.log ends at 04:22:19 shutdown; need the NEW boot's /data/rc.log and boot-trace.log.
+- RebootFix hypothesis: /usr bind from /data keeps /data rw through shutdown; int49 had /usr on
+  root, so this is the post-int49 change; mmc shutdown state may corrupt the next boot's I/O.
+- User also confirmed the dark screen is idle power-save: tapping wakes the UI; dimscreen effect is
+  NOT loaded, so another idle/DPMS mechanism is responsible (separate from the KWin hang).
+
+## CORRECTION: reboot -n -f did NOT reset (2026-11-30 ~00:20 UTC)
+- USB devnum stayed 124 since the 00:05 cold boot; no RNDIS re-enumeration. A real reset would
+  re-enumerate. The ssh process that issued `reboot -n -f` never returned (hung inside reboot(2)).
+- Port 22 "accepts" because sshd is frozen; no banner. Ping is kernel softirq.
+- => hang is inside kernel_restart_prepare(): notifier chain / freeze_processes /
+  usermodehelper_disable / device_shutdown. machine_restart not reached.
+- RebootFix is building boot-rbdiag.img: writes a breadcrumb to p10 tail page (32MiB-4096)
+  before each stage (1 prepare, 2 notifiers, 3 freeze, 4 umh_disable, 5 device_shutdown,
+  6 syscore). Flash, boot, normal reboot, power-cycle to TWRP, read:
+  dd if=/dev/block/mmcblk0p10 bs=4096 skip=8191 count=1 | hexdump -C
+- Phone currently wedged in the -n -f hang; needs power cycle/TWRP.
+
+## Reboot fix candidate ready (2026-11-30 ~00:50 UTC)
+- RebootFix complete: no-freeze candidate /home/asdf/Downloads/boot-rbfix-nofreeze.img
+  md5 689b501c027e321c6ef4b52b18c4368f (kernel md5 d1181827...); removes Samsung-only
+  freeze_processes() from kernel_restart_prepare() in kernel/sys.c.
+- Fallback breadcrumb image: boot-rbdiag.img md5 5b54137eba78dab0105408271af97c6d.
+- Test: flash no-freeze, boot, run TWO normal reboots; sshd must return both times.
+  If hang persists, userspace is unfrozen -> capture /proc/1/stack + D-state tasks.
+- Phone still wedged in the old reboot(2); needs power-cycle to TWRP to flash.
+
+## mode3 candidate (clean-on-submit, skip-completion) 2026-11-30 ~01:00 UTC
+- mode1 (wmb submit barrier + skip completion) gave GPU recoveries/tiler hangs under the real
+  shell. New mode 3 keeps the legacy per-page submit clean (coherence) and only gates the
+  completion clean+invalidate (the 74 ms leg). Implemented in gem.c/job.c; debugfs accepts 0..3.
+- Being built into a kernel Image now; will post as patch 0145. Test only after the reboot
+  regression is fixed (no-freeze candidate boot-rbfix-nofreeze.img, md5 689b501c...).

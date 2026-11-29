@@ -314,8 +314,12 @@ void p7580_gem_job_bos_pre_signal_sync(void **bos, unsigned int bo_count)
  *   - read leg: a dma-buf vmap (cached alias) or a user VMA that opted
  *     into P7580_GEM_CACHABLE; a WC user VMA reads DRAM directly.
  * Bound device-only BOs (render targets, scanout) skip both. Debug
- * readers call the invalidate helper directly. */
-unsigned int p7580_sync_mode;		/* 0 all, 1 gated, 2 off */
+ * readers call the invalidate helper directly.
+ * mode 3 = keep the legacy submit clean (safest coherence) but gate the
+ * completion invalidate like mode 1. This is the proposed production
+ * fast mode: mode 1's single wmb() submit barrier was followed by GPU
+ * recoveries under the real shell. */
+unsigned int p7580_sync_mode;		/* 0 all, 1 gated, 2 off, 3 clean-only */
 unsigned long p7580_sync_pages_synced;
 unsigned long p7580_sync_pages_skipped;
 unsigned long p7580_sync_bo_synced;
@@ -343,7 +347,8 @@ void p7580_gem_job_done_sync(struct drm_gem_object *obj)
 	if (!p7580_bo_sync_ready(bo))
 		return;		/* CMA/imported/never-bound: no maintenance */
 	if (p7580_sync_mode == 2 ||
-	    (p7580_sync_mode == 1 && !p7580_bo_cpu_reads_cached(bo))) {
+	    ((p7580_sync_mode == 1 || p7580_sync_mode == 3) &&
+	     !p7580_bo_cpu_reads_cached(bo))) {
 		p7580_sync_pages_skipped += bo->nr_pages;
 		p7580_sync_bo_skipped++;
 		return;

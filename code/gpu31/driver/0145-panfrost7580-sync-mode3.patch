@@ -1,0 +1,47 @@
+gpu31: add sync_mode=3 (clean on submit, skip completion invalidate)
+
+Mode 1 skipped both legs and used wmb() for WC writes; under the real shell it was
+followed by GPU recoveries/tiler hangs. Mode 3 keeps the legacy full submit clean
+(coherence) and only gates the completion clean+invalidate, which is the measured
+74 ms/frame leg. Debugfs accepts 0..3.
+
+diff --git a/drivers/gpu/drm/panfrost/panfrost7580_gem.c b/drivers/gpu/drm/panfrost/panfrost7580_gem.c
+--- a/drivers/gpu/drm/panfrost/panfrost7580_gem.c
++++ b/drivers/gpu/drm/panfrost/panfrost7580_gem.c
+@@ -314,8 +314,12 @@
+  *   - read leg: a dma-buf vmap (cached alias) or a user VMA that opted
+  *     into P7580_GEM_CACHABLE; a WC user VMA reads DRAM directly.
+  * Bound device-only BOs (render targets, scanout) skip both. Debug
+- * readers call the invalidate helper directly. */
+-unsigned int p7580_sync_mode;		/* 0 all, 1 gated, 2 off */
++ * readers call the invalidate helper directly.
++ * mode 3 = keep the legacy submit clean (safest coherence) but gate the
++ * completion invalidate like mode 1. This is the proposed production
++ * fast mode: mode 1's single wmb() submit barrier was followed by GPU
++ * recoveries under the real shell. */
++unsigned int p7580_sync_mode;		/* 0 all, 1 gated, 2 off, 3 clean-only */
+ unsigned long p7580_sync_pages_synced;
+ unsigned long p7580_sync_pages_skipped;
+ unsigned long p7580_sync_bo_synced;
+@@ -343,7 +347,8 @@
+ 	if (!p7580_bo_sync_ready(bo))
+ 		return;		/* CMA/imported/never-bound: no maintenance */
+ 	if (p7580_sync_mode == 2 ||
+-	    (p7580_sync_mode == 1 && !p7580_bo_cpu_reads_cached(bo))) {
++	    ((p7580_sync_mode == 1 || p7580_sync_mode == 3) &&
++	     !p7580_bo_cpu_reads_cached(bo))) {
+ 		p7580_sync_pages_skipped += bo->nr_pages;
+ 		p7580_sync_bo_skipped++;
+ 		return;
+diff --git a/drivers/gpu/drm/panfrost/panfrost7580_job.c b/drivers/gpu/drm/panfrost/panfrost7580_job.c
+--- a/drivers/gpu/drm/panfrost/panfrost7580_job.c
++++ b/drivers/gpu/drm/panfrost/panfrost7580_job.c
+@@ -2009,7 +2009,7 @@
+ static int p7580_sync_mode_set(void *data, u64 val)
+ {
+ 	(void)data;
+-	if (val > 2)
++	if (val > 3)
+ 		return -EINVAL;
+ 	p7580_sync_mode = (unsigned int)val;
+ 	return 0;

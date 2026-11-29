@@ -2009,7 +2009,7 @@ static int p7580_sync_mode_get(void *data, u64 *val)
 static int p7580_sync_mode_set(void *data, u64 val)
 {
 	(void)data;
-	if (val > 2)
+	if (val > 3)
 		return -EINVAL;
 	p7580_sync_mode = (unsigned int)val;
 	return 0;
