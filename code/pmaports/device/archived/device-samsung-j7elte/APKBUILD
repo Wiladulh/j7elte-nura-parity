@@ -1,14 +1,15 @@
 # Archived: unmaintained
 # Reference: <https://postmarketos.org/devicepkg>
-maintainer=""
+maintainer="Wiladulh"
 pkgname=device-samsung-j7elte
 pkgdesc="Samsung Galaxy J7"
 pkgver=3
-pkgrel=0
+pkgrel=1
 url="https://postmarketos.org"
 license="MIT"
 arch="aarch64"
 options="!check !archcheck"
+install="$pkgname.post-install"
 depends="
 	linux-samsung-j7elte
 	firmware-samsung-j7elte
@@ -19,16 +20,18 @@ depends="
 	j7elte-cbd
 	j7elte-fde
 	j7elte-gpsd
-	j7elte-gpu-soft
 	j7elte-power
 	j7elte-ril
 	j7elte-sensors
 	j7elte-wifi
 	mkbootimg
+	networkmanager
+	openssh
 	postmarketos-base
 "
 makedepends="devicepkg-dev"
-source="deviceinfo"
+source="deviceinfo
+	device-samsung-j7elte.post-install"
 
 build() {
 	devicepkg_build $startdir $pkgname
@@ -40,4 +43,5 @@ package() {
 
 sha512sums="
 2490e1182fca8a28d87b60368ffafaa0f84cdffce768b1b7136b338986e624ecfc534e101d5102baaf90dd205f9e21ab6ce184025a473812693b595be895b653  deviceinfo
+20b7b30492d6551c088a51ba4732eabc50b82fd21d971910d6f78f0fc5f2ed0f67252be17dc6bf197750c4bb65deba6102bcd04573ae8ca63fdc448120a90704  device-samsung-j7elte.post-install
 "
