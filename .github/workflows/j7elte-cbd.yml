@@ -35,7 +35,7 @@ jobs:
       - name: Cache compiler outputs
         uses: Wiladulh/github-actions-library/actions/ccache@v1
         with:
-          cache-key: "j7elte-cbd-gcc-\${{ hashFiles('code/userspace/ril/j7elte-cbd.c') }}-c11-wall-extra-o2"
+          cache-key: "j7elte-cbd-gcc-${{ hashFiles('code/userspace/ril/j7elte-cbd.c') }}-c11-wall-extra-o2"
           cache-directory: ~/.cache/ccache
 
       - name: Verify canonical and packaged sources match
