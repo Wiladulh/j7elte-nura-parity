@@ -74,6 +74,9 @@
 #define IOCTL_MODEM_XMIT_BOOT		_IO('o', 0x40)
 #define IOCTL_SECURITY_REQ		_IO('o', 0x53)
 
+_Static_assert(IOCTL_MODEM_RESET == 0x6f21, "reset ioctl ABI");
+_Static_assert(IOCTL_SECURITY_REQ == 0x6f53, "security ioctl ABI");
+
 /* modem_prj.h:178 - __packed, sizeof == 16. */
 struct modem_sec_req {
 	uint32_t mode;
@@ -402,7 +405,7 @@ static int security_req(uint32_t mode, uint32_t size_boot, uint32_t size_main)
 	}
 	if (ret < 0 && ret >= -4095)
 		LOG("ioctl SECURITY_REQ(mode%u) syscall failed: %s", mode,
-		    strerror(-ret));
+		    strerror(errno));
 	else
 		LOG("ioctl SECURITY_REQ(mode%u) rejected by secure world: 0x%08x (expected 0)",
 		    mode, (uint32_t)ret);
