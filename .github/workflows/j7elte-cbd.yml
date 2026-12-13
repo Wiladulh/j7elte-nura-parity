@@ -1,0 +1,56 @@
+name: J7ELTE CP loader checks
+
+on:
+  pull_request:
+    paths:
+      - "code/userspace/ril/j7elte-cbd.c"
+      - "code/pmaports/device/archived/j7elte-cbd/j7elte-cbd.c"
+      - "code/userspace/ril/tests/**"
+      - ".github/workflows/j7elte-cbd.yml"
+  push:
+    branches: [main]
+    paths:
+      - "code/userspace/ril/j7elte-cbd.c"
+      - "code/pmaports/device/archived/j7elte-cbd/j7elte-cbd.c"
+      - "code/userspace/ril/tests/**"
+      - ".github/workflows/j7elte-cbd.yml"
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install compiler cache
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes ccache gcc python3
+
+      - name: Configure ccache
+        run: |
+          echo "CCACHE_DIR=$HOME/.cache/ccache" >> "$GITHUB_ENV"
+          echo "CCACHE_COMPILERCHECK=content" >> "$GITHUB_ENV"
+
+      - name: Cache compiler outputs
+        uses: Wiladulh/github-actions-library/actions/ccache@v1
+        with:
+          cache-key: "j7elte-cbd-gcc-\${{ hashFiles('code/userspace/ril/j7elte-cbd.c') }}-c11-wall-extra-o2"
+          cache-directory: ~/.cache/ccache
+
+      - name: Verify canonical and packaged sources match
+        run: |
+          cmp code/userspace/ril/j7elte-cbd.c \
+            code/pmaports/device/archived/j7elte-cbd/j7elte-cbd.c
+
+      - name: Compile CP loader
+        run: |
+          ccache gcc -std=c11 -D_GNU_SOURCE -Wall -Wextra \
+            -Wno-unused-parameter -O2 \
+            -o "$RUNNER_TEMP/j7elte-cbd" \
+            code/userspace/ril/j7elte-cbd.c
+
+      - name: Test secure-world geometry without hardware
+        run: |
+          python3 code/userspace/ril/tests/test_cbd_mode0_geometry.py \
+            "$RUNNER_TEMP/j7elte-cbd"
