@@ -18,7 +18,6 @@ depends="
 	j7elte-bt
 	j7elte-cam
 	j7elte-cbd
-	j7elte-fde
 	j7elte-gpsd
 	j7elte-power
 	j7elte-ril
