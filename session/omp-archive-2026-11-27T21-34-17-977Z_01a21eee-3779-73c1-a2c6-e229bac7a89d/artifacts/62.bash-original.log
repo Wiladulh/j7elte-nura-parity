@@ -1,0 +1,60 @@
+code/gpu31/driver:
+total 560
+drwxr-xr-x  2 asdf asdf   4096 Nov 27 16:38 .
+drwxr-xr-x 39 asdf asdf   4096 Nov 27 16:38 ..
+-rw-r--r--  1 asdf asdf 449261 Nov 27 16:38 0001-panfrost7580-driver-sources.patch
+-rw-r--r--  1 asdf asdf   2206 Nov 27 16:38 0002-panfrost7580-build-wiring.patch
+-rw-r--r--  1 asdf asdf  21542 Nov 27 16:38 0003-panfrost7580-fault-head-vertexjob-decode.patch
+-rw-r--r--  1 asdf asdf   8016 Nov 27 16:38 0137-panfrost7580-mmap-instrument.patch
+-rw-r--r--  1 asdf asdf  19176 Nov 27 16:38 0138-panfrost7580-mesa26-uapi.patch
+-rw-r--r--  1 asdf asdf   6705 Nov 27 16:38 0139-panfrost7580-submit-deps.patch
+-rw-r--r--  1 asdf asdf   8063 Nov 27 16:38 0140-panfrost7580-irq-masks-erratum.patch
+-rw-r--r--  1 asdf asdf    844 Nov 27 16:38 Makefile
+-rw-r--r--  1 asdf asdf  12782 Nov 27 16:38 chainsplit_test.c
+-rw-r--r--  1 asdf asdf  18786 Nov 27 16:38 submit_fix_test.c
+
+code/gpu31/kms:
+total 204
+drwxr-xr-x  4 asdf asdf  4096 Nov 27 16:38 .
+drwxr-xr-x 39 asdf asdf  4096 Nov 27 16:38 ..
+-rw-r--r--  1 asdf asdf 14182 Nov 27 16:38 0001-drm-3.10-render-node-mode-b.patch
+-rw-r--r--  1 asdf asdf 21636 Nov 27 16:38 decon_api.h
+-rw-r--r--  1 asdf asdf 21302 Nov 27 16:38 decon_kms_api.c
+-rw-r--r--  1 asdf asdf  5485 Nov 27 16:38 exynos_drm7580.h
+-rw-r--r--  1 asdf asdf 18174 Nov 27 16:38 exynos_drm7580_crtc.c
+-rw-r--r--  1 asdf asdf 20274 Nov 27 16:38 exynos_drm7580_dmabuf.c
+-rw-r--r--  1 asdf asdf 13897 Nov 27 16:38 exynos_drm7580_dsi.c
+-rw-r--r--  1 asdf asdf  7880 Nov 27 16:38 exynos_drm7580_fbdev.c
+-rw-r--r--  1 asdf asdf 13267 Nov 27 16:38 exynos_drm7580_fence.c
+-rw-r--r--  1 asdf asdf 17146 Nov 27 16:38 exynos_drm7580_main.c
+-rw-r--r--  1 asdf asdf 16134 Nov 27 16:38 exynos_drm7580_plane.c
+drwxr-xr-x  2 asdf asdf  4096 Nov 27 16:38 session
+drwxr-xr-x  5 asdf asdf  4096 Nov 27 16:38 tools
+===
+# driver slice: host-side only (never builds the kernel tree)
+# - submit_fix_test: pure-C models of the SUBMIT-deadlock rules
+#   (resv-lock discipline, resume-error abort, timeout-fence signal,
+#   bounded recovery, signal idempotence). cc + ./run, zero warnings.
+# - chainsplit_test: real jm_hw chain helpers + a model of the split
+#   submit (per-node queue order, previous-fence dependencies, single
+#   out-fence on the last node, error unwinding).
+
+CC ?= cc
+CFLAGS ?= -Wall -Wextra -std=gnu89
+
+all: check
+
+check: submit_fix_test chainsplit_test
+	./submit_fix_test
+	./chainsplit_test
+
+submit_fix_test: submit_fix_test.c
+	$(CC) $(CFLAGS) -o $@ submit_fix_test.c
+
+chainsplit_test: chainsplit_test.c ../jobs/panfrost7580_jm_hw.h
+	$(CC) $(CFLAGS) -o $@ chainsplit_test.c
+
+clean:
+	rm -f submit_fix_test chainsplit_test
+
+.PHONY: all check clean

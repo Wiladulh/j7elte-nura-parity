@@ -1,0 +1,425 @@
+{
+  "live": {
+    "main": {
+      "agentId": "Main",
+      "snapshot": {
+        "running": [],
+        "recent": [],
+        "delivery": {
+          "queued": 0,
+          "delivering": false,
+          "pendingJobIds": []
+        }
+      }
+    },
+    "agents": {
+      "Main": {
+        "agentId": "Main",
+        "snapshot": {
+          "running": [],
+          "recent": [],
+          "delivery": {
+            "queued": 0,
+            "delivering": false,
+            "pendingJobIds": []
+          }
+        }
+      },
+      "PanfrostFaultAnalysis": {
+        "agentId": "PanfrostFaultAnalysis",
+        "snapshot": {
+          "running": [],
+          "recent": [],
+          "delivery": {
+            "queued": 0,
+            "delivering": false,
+            "pendingJobIds": []
+          }
+        }
+      },
+      "RepoUpdate": {
+        "agentId": "RepoUpdate",
+        "snapshot": {
+          "running": [],
+          "recent": [],
+          "delivery": {
+            "queued": 0,
+            "delivering": false,
+            "pendingJobIds": []
+          }
+        }
+      },
+      "KbaseCompare": {
+        "agentId": "KbaseCompare",
+        "snapshot": {
+          "running": [],
+          "recent": [],
+          "delivery": {
+            "queued": 0,
+            "delivering": false,
+            "pendingJobIds": []
+          }
+        }
+      },
+      "Mesa203Build": {
+        "agentId": "Mesa203Build",
+        "snapshot": {
+          "running": [],
+          "recent": [],
+          "delivery": {
+            "queued": 0,
+            "delivering": false,
+            "pendingJobIds": []
+          }
+        }
+      },
+      "DeconIrqCompare": {
+        "agentId": "DeconIrqCompare",
+        "snapshot": {
+          "running": [],
+          "recent": [],
+          "delivery": {
+            "queued": 0,
+            "delivering": false,
+            "pendingJobIds": []
+          }
+        }
+      }
+    }
+  },
+  "completed": [
+    {
+      "agent": "main",
+      "entryId": "cc6f2d8a",
+      "at": "2026-11-27T21:35:39.084Z",
+      "label": "bg_3",
+      "status": "completed"
+    },
+    {
+      "agent": "main",
+      "entryId": "3c46516c",
+      "at": "2026-11-27T21:37:46.930Z",
+      "label": "bg_7",
+      "status": "completed"
+    },
+    {
+      "agent": "main",
+      "entryId": "0805e272",
+      "at": "2026-11-27T21:38:46.007Z",
+      "label": "bg_9",
+      "status": "completed"
+    },
+    {
+      "agent": "main",
+      "entryId": "8c9df93c",
+      "at": "2026-11-27T21:39:52.240Z",
+      "label": "bg_11",
+      "status": "completed"
+    },
+    {
+      "agent": "main",
+      "entryId": "6f02f7a4",
+      "at": "2026-11-27T21:40:55.027Z",
+      "label": "bg_10",
+      "status": "completed"
+    },
+    {
+      "agent": "main",
+      "entryId": "e641891c",
+      "at": "2026-11-27T21:44:01.085Z",
+      "label": "RepoUpdate",
+      "status": "completed",
+      "jobId": "RepoUpdate",
+      "jobAgent": "task",
+      "duration": "4m5s",
+      "lines": "50",
+      "size": "3.7KB"
+    },
+    {
+      "agent": "main",
+      "entryId": "c1ce8ef4",
+      "at": "2026-11-27T21:49:53.580Z",
+      "label": "bg_28",
+      "status": "completed"
+    },
+    {
+      "agent": "main",
+      "entryId": "a3731e18",
+      "at": "2026-11-27T21:59:08.679Z",
+      "label": "bg_30",
+      "status": "completed"
+    },
+    {
+      "agent": "main",
+      "entryId": "4cb4ee42",
+      "at": "2026-11-27T22:04:36.352Z",
+      "label": "bg_31",
+      "status": "completed"
+    },
+    {
+      "agent": "main",
+      "entryId": "7756d343",
+      "at": "2026-11-27T22:05:25.598Z",
+      "label": "bg_32",
+      "status": "completed"
+    },
+    {
+      "agent": "main",
+      "entryId": "111726b2",
+      "at": "2026-11-27T22:10:45.545Z",
+      "label": "bg_35",
+      "status": "completed"
+    },
+    {
+      "agent": "main",
+      "entryId": "83039866",
+      "at": "2026-11-27T22:22:36.367Z",
+      "label": "bg_37",
+      "status": "completed"
+    },
+    {
+      "agent": "main",
+      "entryId": "40e74ef7",
+      "at": "2026-11-27T22:23:12.955Z",
+      "label": "bg_38",
+      "status": "completed"
+    },
+    {
+      "agent": "main",
+      "entryId": "a418a2f3",
+      "at": "2026-11-27T22:30:56.668Z",
+      "label": "bg_39",
+      "status": "completed"
+    },
+    {
+      "agent": "main",
+      "entryId": "c3e7231b",
+      "at": "2026-11-28T02:57:59.551Z",
+      "label": "bg_50",
+      "status": "completed"
+    },
+    {
+      "agent": "main",
+      "entryId": "a5d7cbb7",
+      "at": "2026-11-28T02:59:37.243Z",
+      "label": "bg_54",
+      "status": "completed"
+    },
+    {
+      "agent": "main",
+      "entryId": "2848009b",
+      "at": "2026-11-28T03:00:23.149Z",
+      "label": "bg_57",
+      "status": "completed"
+    },
+    {
+      "agent": "main",
+      "entryId": "1fd5da88",
+      "at": "2026-11-28T03:01:30.345Z",
+      "label": "bg_65",
+      "status": "completed"
+    },
+    {
+      "agent": "main",
+      "entryId": "03f085a2",
+      "at": "2026-11-28T03:01:52.174Z",
+      "label": "bg_67",
+      "status": "completed"
+    },
+    {
+      "agent": "main",
+      "entryId": "bdb97ea6",
+      "at": "2026-11-28T03:03:11.204Z",
+      "label": "bg_70",
+      "status": "completed"
+    },
+    {
+      "agent": "main",
+      "entryId": "9981aa96",
+      "at": "2026-11-28T03:10:56.927Z",
+      "label": "bg_82",
+      "status": "completed"
+    },
+    {
+      "agent": "main",
+      "entryId": "4af0132b",
+      "at": "2026-11-28T03:11:42.801Z",
+      "label": "KbaseCompare",
+      "status": "completed",
+      "jobId": "KbaseCompare",
+      "jobAgent": "task",
+      "duration": "12m28s",
+      "lines": "78",
+      "size": "22.8KB",
+      "fullOutput": "agent://KbaseCompare"
+    },
+    {
+      "agent": "main",
+      "entryId": "f1d11678",
+      "at": "2026-11-28T03:27:12.506Z",
+      "label": "bg_88",
+      "status": "completed"
+    },
+    {
+      "agent": "main",
+      "entryId": "d41517be",
+      "at": "2026-11-28T04:39:19.864Z",
+      "label": "bg_96",
+      "status": "completed"
+    },
+    {
+      "agent": "main",
+      "entryId": "c58a9426",
+      "at": "2026-11-28T04:51:34.977Z",
+      "label": "bg_99",
+      "status": "completed"
+    },
+    {
+      "agent": "main",
+      "entryId": "ce72f9fd",
+      "at": "2026-11-28T04:52:08.200Z",
+      "label": "bg_100",
+      "status": "completed"
+    },
+    {
+      "agent": "main",
+      "entryId": "44df0090",
+      "at": "2026-11-28T04:52:38.077Z",
+      "label": "bg_102",
+      "status": "completed"
+    },
+    {
+      "agent": "main",
+      "entryId": "781b4c5a",
+      "at": "2026-11-28T05:18:04.462Z",
+      "label": "bg_113",
+      "status": "completed"
+    },
+    {
+      "agent": "main",
+      "entryId": "30ffefec",
+      "at": "2026-11-28T05:22:32.048Z",
+      "label": "bg_115",
+      "status": "completed"
+    },
+    {
+      "agent": "main",
+      "entryId": "8ed4b2ca",
+      "at": "2026-11-28T05:41:09.974Z",
+      "label": "Mesa203Build",
+      "status": "completed"
+    },
+    {
+      "agent": "main",
+      "entryId": "2b55165e",
+      "at": "2026-11-28T05:42:35.587Z",
+      "label": "bg_128",
+      "status": "completed"
+    },
+    {
+      "agent": "main",
+      "entryId": "e4f5809c",
+      "at": "2026-11-28T14:34:01.580Z",
+      "label": "bg_132",
+      "status": "completed"
+    },
+    {
+      "agent": "main",
+      "entryId": "b303c444",
+      "at": "2026-11-28T14:34:39.748Z",
+      "label": "bg_133",
+      "status": "completed"
+    },
+    {
+      "agent": "main",
+      "entryId": "73fc6b6b",
+      "at": "2026-11-28T14:35:05.097Z",
+      "label": "bg_134",
+      "status": "completed"
+    },
+    {
+      "agent": "main",
+      "entryId": "d5772b04",
+      "at": "2026-11-28T14:38:16.080Z",
+      "label": "bg_135",
+      "status": "completed"
+    },
+    {
+      "agent": "main",
+      "entryId": "406ff8f6",
+      "at": "2026-11-28T14:38:56.777Z",
+      "label": "bg_136",
+      "status": "completed"
+    },
+    {
+      "agent": "main",
+      "entryId": "efe3f480",
+      "at": "2026-11-28T14:42:03.130Z",
+      "label": "bg_137",
+      "status": "completed"
+    },
+    {
+      "agent": "main",
+      "entryId": "f9990215",
+      "at": "2026-11-28T14:42:11.444Z",
+      "label": "bg_138",
+      "status": "completed"
+    },
+    {
+      "agent": "main",
+      "entryId": "e64a6c6c",
+      "at": "2026-11-28T14:43:06.986Z",
+      "label": "bg_140",
+      "status": "completed"
+    },
+    {
+      "agent": "main",
+      "entryId": "53c22f37",
+      "at": "2026-11-28T14:44:10.111Z",
+      "label": "bg_141",
+      "status": "completed"
+    },
+    {
+      "agent": "main",
+      "entryId": "8fa8fbc1",
+      "at": "2026-11-28T14:55:16.088Z",
+      "label": "bg_143",
+      "status": "completed"
+    },
+    {
+      "agent": "Mesa203Build",
+      "entryId": "9bd2873c",
+      "at": "2026-11-28T03:05:05.349Z",
+      "label": "bg_76",
+      "status": "completed"
+    },
+    {
+      "agent": "Mesa203Build",
+      "entryId": "9dbbbf5c",
+      "at": "2026-11-28T04:32:03.455Z",
+      "label": "bg_90",
+      "status": "completed"
+    },
+    {
+      "agent": "Mesa203Build",
+      "entryId": "9d62fc80",
+      "at": "2026-11-28T05:24:18.938Z",
+      "label": "bg_117",
+      "status": "completed"
+    },
+    {
+      "agent": "Mesa203Build",
+      "entryId": "f51a9c8d",
+      "at": "2026-11-28T05:24:29.570Z",
+      "label": "bg_119",
+      "status": "completed"
+    },
+    {
+      "agent": "Mesa203Build",
+      "entryId": "26133432",
+      "at": "2026-11-28T05:31:45.351Z",
+      "label": "bg_124",
+      "status": "completed"
+    }
+  ]
+}

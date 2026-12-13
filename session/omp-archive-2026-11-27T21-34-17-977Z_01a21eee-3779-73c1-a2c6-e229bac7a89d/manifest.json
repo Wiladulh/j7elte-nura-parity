@@ -1,0 +1,990 @@
+{
+  "format": "omp-session-archive/v1",
+  "generatedAt": "2026-11-29T05:15:20.402Z",
+  "source": {
+    "sessionFile": "/home/asdf/.omp/agent/sessions/-Downloads/2026-11-27T21-34-17-977Z_01a21eee-3779-73c1-a2c6-e229bac7a89d.jsonl",
+    "sessionId": "01a21eee-3779-73c1-a2c6-e229bac7a89d",
+    "cwd": "/home/asdf/Downloads",
+    "title": "󰄜 PANEL: Fix black panel display flicker"
+  },
+  "main": {
+    "entries": 2281,
+    "bytes": 4625436
+  },
+  "subagents": [
+    {
+      "key": "DeconIrqCompare",
+      "file": "artifacts/DeconIrqCompare.jsonl",
+      "entries": 151,
+      "bytes": 1209603,
+      "aborted": false
+    },
+    {
+      "key": "KbaseCompare",
+      "file": "artifacts/KbaseCompare.jsonl",
+      "entries": 507,
+      "bytes": 1917844,
+      "aborted": false
+    },
+    {
+      "key": "Mesa203Build",
+      "file": "artifacts/Mesa203Build.jsonl",
+      "entries": 902,
+      "bytes": 2190993,
+      "aborted": false
+    },
+    {
+      "key": "PanfrostFaultAnalysis",
+      "file": "artifacts/PanfrostFaultAnalysis.jsonl",
+      "entries": 146,
+      "bytes": 1003265,
+      "aborted": false
+    },
+    {
+      "key": "RepoUpdate",
+      "file": "artifacts/RepoUpdate.jsonl",
+      "entries": 222,
+      "bytes": 451654,
+      "aborted": false
+    }
+  ],
+  "artifacts": [
+    {
+      "file": "artifacts/DeconIrqCompare.md",
+      "bytes": 28664
+    },
+    {
+      "file": "artifacts/DeconIrqCompare.jsonl",
+      "bytes": 1209603
+    },
+    {
+      "file": "artifacts/46.bash-original.log",
+      "bytes": 2487
+    },
+    {
+      "file": "artifacts/Mesa203Build.jsonl",
+      "bytes": 2190993
+    },
+    {
+      "file": "artifacts/PanfrostFaultAnalysis.md",
+      "bytes": 30168
+    },
+    {
+      "file": "artifacts/428.bash-original.log",
+      "bytes": 3238
+    },
+    {
+      "file": "artifacts/441.bash.log",
+      "bytes": 2506
+    },
+    {
+      "file": "artifacts/PanfrostFaultAnalysis.json",
+      "bytes": 30169
+    },
+    {
+      "file": "artifacts/RepoUpdate.jsonl",
+      "bytes": 451654
+    },
+    {
+      "file": "artifacts/62.bash-original.log",
+      "bytes": 2670
+    },
+    {
+      "file": "artifacts/617.bash-original.log",
+      "bytes": 6203
+    },
+    {
+      "file": "artifacts/1.bash-original.log",
+      "bytes": 16799
+    },
+    {
+      "file": "artifacts/KbaseCompare.md",
+      "bytes": 23394
+    },
+    {
+      "file": "artifacts/PanfrostFaultAnalysis.jsonl",
+      "bytes": 1003265
+    },
+    {
+      "file": "artifacts/448.bash.log",
+      "bytes": 4325
+    },
+    {
+      "file": "artifacts/148.bash.log",
+      "bytes": 2782
+    },
+    {
+      "file": "artifacts/DeconIrqCompare.json",
+      "bytes": 28665
+    },
+    {
+      "file": "artifacts/KbaseCompare.jsonl",
+      "bytes": 1917844
+    },
+    {
+      "file": "artifacts/RepoUpdate.md",
+      "bytes": 3833
+    },
+    {
+      "file": "artifacts/57.bash-original.log",
+      "bytes": 3830
+    },
+    {
+      "file": "artifacts/573.bash.log",
+      "bytes": 6318
+    },
+    {
+      "file": "artifacts/Mesa203Build.md",
+      "bytes": 12529
+    },
+    {
+      "file": "artifacts/19.eval.log",
+      "bytes": 69484
+    },
+    {
+      "file": "artifacts/723.bash.log",
+      "bytes": 5873
+    },
+    {
+      "file": "artifacts/43.bash-original.log",
+      "bytes": 2291
+    },
+    {
+      "file": "artifacts/6.bash.log",
+      "bytes": 20110
+    }
+  ],
+  "attachments": [
+    {
+      "index": 1,
+      "file": "attachments/photo-01-edfefa3f.jpg",
+      "sha256": "edfefa3fd9b60c352fb32e6ca047d47b6ba4445c2a99167627501ec08a3a7377",
+      "mimeType": "image/jpeg",
+      "bytes": 80096,
+      "agent": "main",
+      "entryId": "72ed8099",
+      "timestamp": "2026-11-27T21:38:00.304Z",
+      "role": "toolResult",
+      "tool": "read",
+      "source": "/tmp/x1.jpg"
+    },
+    {
+      "index": 2,
+      "file": "attachments/photo-02-c2ab9ed6.jpg",
+      "sha256": "c2ab9ed68bf28139961ea50efe0db37c5a22f9c91a327b64b37321301a85b1c6",
+      "mimeType": "image/jpeg",
+      "bytes": 81890,
+      "agent": "main",
+      "entryId": "7fef9702",
+      "timestamp": "2026-11-27T21:38:00.305Z",
+      "role": "toolResult",
+      "tool": "read",
+      "source": "/tmp/y23.jpg"
+    },
+    {
+      "index": 3,
+      "file": "attachments/photo-03-4f78e2ce.jpg",
+      "sha256": "4f78e2cefd076763021f441b58988975b9875c238c5e2c364b9505dcafac8d11",
+      "mimeType": "image/jpeg",
+      "bytes": 81696,
+      "agent": "main",
+      "entryId": "f03d780b",
+      "timestamp": "2026-11-27T21:38:21.226Z",
+      "role": "toolResult",
+      "tool": "read",
+      "source": "/tmp/now1.jpg"
+    },
+    {
+      "index": 4,
+      "file": "attachments/photo-04-7f47777f.jpg",
+      "sha256": "7f47777f23d7cdc7c5c942f8094448171d3c33d17e55b76edcbf15c3868a659c",
+      "mimeType": "image/jpeg",
+      "bytes": 83869,
+      "agent": "main",
+      "entryId": "2d051778",
+      "timestamp": "2026-11-27T21:41:01.336Z",
+      "role": "toolResult",
+      "tool": "read",
+      "source": "/tmp/sw1.jpg"
+    },
+    {
+      "index": 5,
+      "file": "attachments/photo-05-0cc948b0.webp",
+      "sha256": "0cc948b00925c7ca14c70122439b9de5b94045677294accbca516d9b8f24cd0d",
+      "mimeType": "image/webp",
+      "bytes": 22680,
+      "agent": "main",
+      "entryId": "42265493",
+      "timestamp": "2026-11-27T21:41:20.810Z",
+      "role": "toolResult",
+      "tool": "read",
+      "source": "/tmp/sw1_screen.png"
+    },
+    {
+      "index": 6,
+      "file": "attachments/photo-06-ed418395.jpg",
+      "sha256": "ed418395f5d8200b372ce0de5690eefd2d01f9bad41cfd57fe2e94fa671b7e5a",
+      "mimeType": "image/jpeg",
+      "bytes": 64786,
+      "agent": "main",
+      "entryId": "825ec326",
+      "timestamp": "2026-11-27T21:49:57.876Z",
+      "role": "toolResult",
+      "tool": "read",
+      "source": "/tmp/p24.jpg"
+    },
+    {
+      "index": 7,
+      "file": "attachments/photo-07-a082f1f2.jpg",
+      "sha256": "a082f1f2d0a1f4f394ba5b1f9201729924ec15d7fc8b78973b70cc0593a204a1",
+      "mimeType": "image/jpeg",
+      "bytes": 87087,
+      "agent": "main",
+      "entryId": "a30a52e6",
+      "timestamp": "2026-11-27T22:08:19.496Z",
+      "role": "toolResult",
+      "tool": "read",
+      "source": "/tmp/sh6.jpg"
+    },
+    {
+      "index": 8,
+      "file": "attachments/photo-08-d14f1031.jpg",
+      "sha256": "d14f1031e358973dd66ee3e5df9733321aa1d76a05d5ff48f09ac73493de30d4",
+      "mimeType": "image/jpeg",
+      "bytes": 96048,
+      "agent": "main",
+      "entryId": "bf3831f1",
+      "timestamp": "2026-11-27T22:17:16.060Z",
+      "role": "toolResult",
+      "tool": "read",
+      "source": "/tmp/sw2_10.jpg"
+    },
+    {
+      "index": 9,
+      "file": "attachments/photo-09-f4cf664f.jpg",
+      "sha256": "f4cf664f4fa4823ac9c322065dc69a913ad310d6fb0516c17edade975bf9bb34",
+      "mimeType": "image/jpeg",
+      "bytes": 96279,
+      "agent": "main",
+      "entryId": "b63361a4",
+      "timestamp": "2026-11-27T22:18:36.179Z",
+      "role": "toolResult",
+      "tool": "read",
+      "source": "/tmp/ui1.jpg"
+    },
+    {
+      "index": 10,
+      "file": "attachments/photo-10-561caa69.jpg",
+      "sha256": "561caa69283ac03461590bb411ac9275204174d9738a62150da142f5c61abcac",
+      "mimeType": "image/jpeg",
+      "bytes": 87714,
+      "agent": "main",
+      "entryId": "af56f746",
+      "timestamp": "2026-11-27T22:31:01.160Z",
+      "role": "toolResult",
+      "tool": "read",
+      "source": "/tmp/pl6.jpg"
+    },
+    {
+      "index": 11,
+      "file": "attachments/photo-11-66f49525.webp",
+      "sha256": "66f4952581b595ef99197a904628332c7f0fd8d1eae93d5a304161db0e2dff7f",
+      "mimeType": "image/webp",
+      "bytes": 23078,
+      "agent": "main",
+      "entryId": "6ad333d7",
+      "timestamp": "2026-11-27T22:35:41.436Z",
+      "role": "toolResult",
+      "tool": "read",
+      "source": "/tmp/enh_screen.png"
+    },
+    {
+      "index": 12,
+      "file": "attachments/photo-12-e4e52d4a.jpg",
+      "sha256": "e4e52d4aa4577a6d7b3afde99d7e1bcfdee930fdd37409b5b59edcb5ce4fbb75",
+      "mimeType": "image/jpeg",
+      "bytes": 24099,
+      "agent": "main",
+      "entryId": "532d0e4c",
+      "timestamp": "2026-11-27T23:01:05.896Z",
+      "role": "toolResult",
+      "tool": "read",
+      "source": "/tmp/ui2_4.jpg"
+    },
+    {
+      "index": 13,
+      "file": "attachments/photo-13-0587c642.jpg",
+      "sha256": "0587c6424a0bf3ee7095c0c2d4dfbf44339accb10367e71f6d3adf4e5571e9ac",
+      "mimeType": "image/jpeg",
+      "bytes": 27765,
+      "agent": "main",
+      "entryId": "b9dd7a60",
+      "timestamp": "2026-11-27T23:05:47.417Z",
+      "role": "toolResult",
+      "tool": "read",
+      "source": "/tmp/mt1.jpg"
+    },
+    {
+      "index": 14,
+      "file": "attachments/photo-14-a0392b4d.webp",
+      "sha256": "a0392b4db795b1cc32b36eaae8acadacecb588ecc97ab9bcbd011fb52ac77793",
+      "mimeType": "image/webp",
+      "bytes": 56486,
+      "agent": "main",
+      "entryId": "72853c85",
+      "timestamp": "2026-11-28T03:03:47.435Z",
+      "role": "toolResult",
+      "tool": "read",
+      "source": "/tmp/ba1_enh.png"
+    },
+    {
+      "index": 15,
+      "file": "attachments/photo-15-669245b1.jpg",
+      "sha256": "669245b1304022e503f06ca5351e50b5767a13136b9a8e28aa3b9e405cabe010",
+      "mimeType": "image/jpeg",
+      "bytes": 24308,
+      "agent": "main",
+      "entryId": "38a5c1cb",
+      "timestamp": "2026-11-28T03:07:00.827Z",
+      "role": "toolResult",
+      "tool": "read",
+      "source": "/tmp/state.jpg"
+    },
+    {
+      "index": 16,
+      "file": "attachments/photo-16-73654813.jpg",
+      "sha256": "73654813b2d47c5af65e00c74c67d5513ab1ed8ee561a5ec6ddb0408d467c1ed",
+      "mimeType": "image/jpeg",
+      "bytes": 21632,
+      "agent": "main",
+      "entryId": "1515aea9",
+      "timestamp": "2026-11-28T03:17:23.508Z",
+      "role": "toolResult",
+      "tool": "read",
+      "source": "/tmp/hp5.jpg"
+    },
+    {
+      "index": 17,
+      "file": "attachments/photo-17-b597b9f3.jpg",
+      "sha256": "b597b9f3a6cdcc340b6d19b455bea9d762627590d9540e1623d9cc92671f99d2",
+      "mimeType": "image/jpeg",
+      "bytes": 21874,
+      "agent": "main",
+      "entryId": "eb9c097b",
+      "timestamp": "2026-11-28T05:05:20.044Z",
+      "role": "toolResult",
+      "tool": "read",
+      "source": "/tmp/pl26_3.jpg"
+    },
+    {
+      "index": 18,
+      "file": "attachments/photo-18-462925a0.png",
+      "sha256": "462925a0a98c08f85cd8a12d24726f1a5f70c849eaf8ee43dba036ada47ec320",
+      "mimeType": "image/png",
+      "bytes": 118279,
+      "agent": "main",
+      "entryId": "cee1a1b8",
+      "timestamp": "2026-11-28T05:05:38.369Z",
+      "role": "toolResult",
+      "tool": "read",
+      "source": "/tmp/screen_crop.png"
+    },
+    {
+      "index": 19,
+      "file": "attachments/photo-19-25134b3e.jpg",
+      "sha256": "25134b3eef25d831a9c1b678efd7eb7ee6608c3c52590a188db0b92ed33e050f",
+      "mimeType": "image/jpeg",
+      "bytes": 33034,
+      "agent": "main",
+      "entryId": "91defcb3",
+      "timestamp": "2026-11-28T05:25:17.564Z",
+      "role": "toolResult",
+      "tool": "read",
+      "source": "/tmp/anim1.jpg"
+    },
+    {
+      "index": 20,
+      "file": "attachments/photo-20-51ab228c.webp",
+      "sha256": "51ab228c1c2a072be95e1298c8206100be5edd59becee610b2e73491b58dea95",
+      "mimeType": "image/webp",
+      "bytes": 19072,
+      "agent": "main",
+      "entryId": "6674e25d",
+      "timestamp": "2026-11-28T05:25:43.366Z",
+      "role": "toolResult",
+      "tool": "read",
+      "source": "/tmp/anim_crop.png"
+    },
+    {
+      "index": 21,
+      "file": "attachments/photo-21-b50ef60a.jpg",
+      "sha256": "b50ef60a585137e53c5eee6e781f0f17dc68715e603a1304dc5de7921f345f5b",
+      "mimeType": "image/jpeg",
+      "bytes": 34993,
+      "agent": "main",
+      "entryId": "9017d44a",
+      "timestamp": "2026-11-28T05:38:18.831Z",
+      "role": "toolResult",
+      "tool": "read",
+      "source": "/tmp/pin1.jpg"
+    },
+    {
+      "index": 22,
+      "file": "attachments/photo-22-d0130a88.jpg",
+      "sha256": "d0130a88d95fdcb593468c267a1133c211cc76734e3884a282622c5faec55193",
+      "mimeType": "image/jpeg",
+      "bytes": 34841,
+      "agent": "main",
+      "entryId": "debf7f65",
+      "timestamp": "2026-11-28T05:38:46.669Z",
+      "role": "toolResult",
+      "tool": "read",
+      "source": "/tmp/shell1.jpg"
+    },
+    {
+      "index": 23,
+      "file": "attachments/photo-23-70370f8a.jpg",
+      "sha256": "70370f8a10e4c14bf384ac89d79b2a33f651ca34cd9667d60b6c1890c787e0ec",
+      "mimeType": "image/jpeg",
+      "bytes": 35146,
+      "agent": "main",
+      "entryId": "d9aaa673",
+      "timestamp": "2026-11-28T05:39:03.392Z",
+      "role": "toolResult",
+      "tool": "read",
+      "source": "/tmp/shell3.jpg"
+    },
+    {
+      "index": 24,
+      "file": "attachments/photo-24-115a0674.jpg",
+      "sha256": "115a0674eee64f65ff8394ccea58e161bb056ebb004afdbd7d22caf0189fa123",
+      "mimeType": "image/jpeg",
+      "bytes": 34083,
+      "agent": "main",
+      "entryId": "6e942349",
+      "timestamp": "2026-11-28T05:39:55.713Z",
+      "role": "toolResult",
+      "tool": "read",
+      "source": "/tmp/psh1.jpg"
+    },
+    {
+      "index": 25,
+      "file": "attachments/photo-25-89fd1a22.jpg",
+      "sha256": "89fd1a22b7a35a9b03f450f965f49e9430d216dc162b397f8d631558c0256e79",
+      "mimeType": "image/jpeg",
+      "bytes": 34365,
+      "agent": "main",
+      "entryId": "c5d3eafd",
+      "timestamp": "2026-11-28T05:41:54.069Z",
+      "role": "toolResult",
+      "tool": "read",
+      "source": "/tmp/now2.jpg"
+    },
+    {
+      "index": 26,
+      "file": "attachments/photo-26-c3c8a9b7.webp",
+      "sha256": "c3c8a9b77958d98edec57b8508477f218536677366bcb85886a2022d11e90f20",
+      "mimeType": "image/webp",
+      "bytes": 3928,
+      "agent": "main",
+      "entryId": "badefe43",
+      "timestamp": "2026-11-28T05:43:00.587Z",
+      "role": "toolResult",
+      "tool": "read",
+      "source": "/tmp/panel_zoom.png"
+    },
+    {
+      "index": 27,
+      "file": "attachments/photo-27-cbad1bc0.jpg",
+      "sha256": "cbad1bc0663303cbf9f1fdfd92e2c00007f84bce3127e31993fc88c510460fe5",
+      "mimeType": "image/jpeg",
+      "bytes": 70986,
+      "agent": "main",
+      "entryId": "8afe6e68",
+      "timestamp": "2026-11-28T14:35:16.763Z",
+      "role": "toolResult",
+      "tool": "read",
+      "source": "/tmp/np1.jpg"
+    },
+    {
+      "index": 28,
+      "file": "attachments/photo-28-055a2099.jpg",
+      "sha256": "055a209943dd86b518ec749e632471990f3bd59d584a6bd8874b477c9bb1053e",
+      "mimeType": "image/jpeg",
+      "bytes": 98890,
+      "agent": "main",
+      "entryId": "43884eaa",
+      "timestamp": "2026-11-28T14:37:24.220Z",
+      "role": "toolResult",
+      "tool": "read",
+      "source": "/tmp/smpte1.jpg"
+    },
+    {
+      "index": 29,
+      "file": "attachments/photo-29-87e1b955.jpg",
+      "sha256": "87e1b9551d16dd4d3b5f0a3afd0a6ebfbdefb6fdc70986cdea24d39df7e16bf2",
+      "mimeType": "image/jpeg",
+      "bytes": 69801,
+      "agent": "main",
+      "entryId": "1b82a0c7",
+      "timestamp": "2026-11-28T14:39:00.699Z",
+      "role": "toolResult",
+      "tool": "read",
+      "source": "/tmp/on.jpg"
+    },
+    {
+      "index": 30,
+      "file": "attachments/photo-30-699ba3c7.jpg",
+      "sha256": "699ba3c7dda694428e7a888cd7a1f8c95047b04b6cd19b9d9df34d73d8cbb0d0",
+      "mimeType": "image/jpeg",
+      "bytes": 57953,
+      "agent": "main",
+      "entryId": "ff2b3b67",
+      "timestamp": "2026-11-28T14:44:15.664Z",
+      "role": "toolResult",
+      "tool": "read",
+      "source": "/tmp/final.jpg"
+    },
+    {
+      "index": 31,
+      "file": "attachments/photo-31-c4795efc.jpg",
+      "sha256": "c4795efc0b339b0f63bcac849cb79fa2c171c73083e1a440156e0da64e013b12",
+      "mimeType": "image/jpeg",
+      "bytes": 61009,
+      "agent": "main",
+      "entryId": "4ca73630",
+      "timestamp": "2026-11-28T14:46:22.981Z",
+      "role": "toolResult",
+      "tool": "read",
+      "source": "/tmp/back.jpg"
+    },
+    {
+      "index": 32,
+      "file": "attachments/photo-32-b5f7a022.jpg",
+      "sha256": "b5f7a022fcd0781b18baa0c7a914d6623c4d0ba8b7b7caa05eb5ba0234203eb8",
+      "mimeType": "image/jpeg",
+      "bytes": 73030,
+      "agent": "main",
+      "entryId": "5577abf5",
+      "timestamp": "2026-11-28T14:49:01.184Z",
+      "role": "toolResult",
+      "tool": "read",
+      "source": "/tmp/boot1.jpg"
+    }
+  ],
+  "agents": {
+    "count": 6,
+    "agents": [
+      {
+        "id": "Main",
+        "name": "main",
+        "kind": "main",
+        "depth": 0,
+        "model": "opencode-go/deepseek-v4.1-flash",
+        "hasSystemPrompt": true,
+        "ended": false
+      },
+      {
+        "id": "PanfrostFaultAnalysis",
+        "name": "scout",
+        "kind": "sub",
+        "depth": 1,
+        "parentId": "Main",
+        "model": "opencode-go/deepseek-v4.1-flash",
+        "hasSystemPrompt": true,
+        "ended": true
+      },
+      {
+        "id": "RepoUpdate",
+        "name": "task",
+        "kind": "sub",
+        "depth": 1,
+        "parentId": "Main",
+        "model": "opencode-go/deepseek-v4.1-flash",
+        "hasSystemPrompt": true,
+        "ended": true
+      },
+      {
+        "id": "KbaseCompare",
+        "name": "task",
+        "kind": "sub",
+        "depth": 1,
+        "parentId": "Main",
+        "model": "opencode-go/deepseek-v4.1-flash",
+        "hasSystemPrompt": true,
+        "ended": true
+      },
+      {
+        "id": "Mesa203Build",
+        "name": "task",
+        "kind": "sub",
+        "depth": 1,
+        "parentId": "Main",
+        "model": "opencode-go/deepseek-v4.1-flash",
+        "hasSystemPrompt": true,
+        "ended": true
+      },
+      {
+        "id": "DeconIrqCompare",
+        "name": "scout",
+        "kind": "sub",
+        "depth": 1,
+        "parentId": "Main",
+        "model": "opencode-go/deepseek-v4.1-flash",
+        "hasSystemPrompt": true,
+        "ended": true
+      }
+    ]
+  },
+  "jobs": {
+    "liveAgents": [
+      "Main",
+      "PanfrostFaultAnalysis",
+      "RepoUpdate",
+      "KbaseCompare",
+      "Mesa203Build",
+      "DeconIrqCompare"
+    ],
+    "completed": 46,
+    "completedJobs": [
+      {
+        "agent": "main",
+        "entryId": "cc6f2d8a",
+        "at": "2026-11-27T21:35:39.084Z",
+        "label": "bg_3",
+        "status": "completed"
+      },
+      {
+        "agent": "main",
+        "entryId": "3c46516c",
+        "at": "2026-11-27T21:37:46.930Z",
+        "label": "bg_7",
+        "status": "completed"
+      },
+      {
+        "agent": "main",
+        "entryId": "0805e272",
+        "at": "2026-11-27T21:38:46.007Z",
+        "label": "bg_9",
+        "status": "completed"
+      },
+      {
+        "agent": "main",
+        "entryId": "8c9df93c",
+        "at": "2026-11-27T21:39:52.240Z",
+        "label": "bg_11",
+        "status": "completed"
+      },
+      {
+        "agent": "main",
+        "entryId": "6f02f7a4",
+        "at": "2026-11-27T21:40:55.027Z",
+        "label": "bg_10",
+        "status": "completed"
+      },
+      {
+        "agent": "main",
+        "entryId": "e641891c",
+        "at": "2026-11-27T21:44:01.085Z",
+        "label": "RepoUpdate",
+        "status": "completed",
+        "jobId": "RepoUpdate",
+        "jobAgent": "task",
+        "duration": "4m5s",
+        "lines": "50",
+        "size": "3.7KB"
+      },
+      {
+        "agent": "main",
+        "entryId": "c1ce8ef4",
+        "at": "2026-11-27T21:49:53.580Z",
+        "label": "bg_28",
+        "status": "completed"
+      },
+      {
+        "agent": "main",
+        "entryId": "a3731e18",
+        "at": "2026-11-27T21:59:08.679Z",
+        "label": "bg_30",
+        "status": "completed"
+      },
+      {
+        "agent": "main",
+        "entryId": "4cb4ee42",
+        "at": "2026-11-27T22:04:36.352Z",
+        "label": "bg_31",
+        "status": "completed"
+      },
+      {
+        "agent": "main",
+        "entryId": "7756d343",
+        "at": "2026-11-27T22:05:25.598Z",
+        "label": "bg_32",
+        "status": "completed"
+      },
+      {
+        "agent": "main",
+        "entryId": "111726b2",
+        "at": "2026-11-27T22:10:45.545Z",
+        "label": "bg_35",
+        "status": "completed"
+      },
+      {
+        "agent": "main",
+        "entryId": "83039866",
+        "at": "2026-11-27T22:22:36.367Z",
+        "label": "bg_37",
+        "status": "completed"
+      },
+      {
+        "agent": "main",
+        "entryId": "40e74ef7",
+        "at": "2026-11-27T22:23:12.955Z",
+        "label": "bg_38",
+        "status": "completed"
+      },
+      {
+        "agent": "main",
+        "entryId": "a418a2f3",
+        "at": "2026-11-27T22:30:56.668Z",
+        "label": "bg_39",
+        "status": "completed"
+      },
+      {
+        "agent": "main",
+        "entryId": "c3e7231b",
+        "at": "2026-11-28T02:57:59.551Z",
+        "label": "bg_50",
+        "status": "completed"
+      },
+      {
+        "agent": "main",
+        "entryId": "a5d7cbb7",
+        "at": "2026-11-28T02:59:37.243Z",
+        "label": "bg_54",
+        "status": "completed"
+      },
+      {
+        "agent": "main",
+        "entryId": "2848009b",
+        "at": "2026-11-28T03:00:23.149Z",
+        "label": "bg_57",
+        "status": "completed"
+      },
+      {
+        "agent": "main",
+        "entryId": "1fd5da88",
+        "at": "2026-11-28T03:01:30.345Z",
+        "label": "bg_65",
+        "status": "completed"
+      },
+      {
+        "agent": "main",
+        "entryId": "03f085a2",
+        "at": "2026-11-28T03:01:52.174Z",
+        "label": "bg_67",
+        "status": "completed"
+      },
+      {
+        "agent": "main",
+        "entryId": "bdb97ea6",
+        "at": "2026-11-28T03:03:11.204Z",
+        "label": "bg_70",
+        "status": "completed"
+      },
+      {
+        "agent": "main",
+        "entryId": "9981aa96",
+        "at": "2026-11-28T03:10:56.927Z",
+        "label": "bg_82",
+        "status": "completed"
+      },
+      {
+        "agent": "main",
+        "entryId": "4af0132b",
+        "at": "2026-11-28T03:11:42.801Z",
+        "label": "KbaseCompare",
+        "status": "completed",
+        "jobId": "KbaseCompare",
+        "jobAgent": "task",
+        "duration": "12m28s",
+        "lines": "78",
+        "size": "22.8KB",
+        "fullOutput": "agent://KbaseCompare"
+      },
+      {
+        "agent": "main",
+        "entryId": "f1d11678",
+        "at": "2026-11-28T03:27:12.506Z",
+        "label": "bg_88",
+        "status": "completed"
+      },
+      {
+        "agent": "main",
+        "entryId": "d41517be",
+        "at": "2026-11-28T04:39:19.864Z",
+        "label": "bg_96",
+        "status": "completed"
+      },
+      {
+        "agent": "main",
+        "entryId": "c58a9426",
+        "at": "2026-11-28T04:51:34.977Z",
+        "label": "bg_99",
+        "status": "completed"
+      },
+      {
+        "agent": "main",
+        "entryId": "ce72f9fd",
+        "at": "2026-11-28T04:52:08.200Z",
+        "label": "bg_100",
+        "status": "completed"
+      },
+      {
+        "agent": "main",
+        "entryId": "44df0090",
+        "at": "2026-11-28T04:52:38.077Z",
+        "label": "bg_102",
+        "status": "completed"
+      },
+      {
+        "agent": "main",
+        "entryId": "781b4c5a",
+        "at": "2026-11-28T05:18:04.462Z",
+        "label": "bg_113",
+        "status": "completed"
+      },
+      {
+        "agent": "main",
+        "entryId": "30ffefec",
+        "at": "2026-11-28T05:22:32.048Z",
+        "label": "bg_115",
+        "status": "completed"
+      },
+      {
+        "agent": "main",
+        "entryId": "8ed4b2ca",
+        "at": "2026-11-28T05:41:09.974Z",
+        "label": "Mesa203Build",
+        "status": "completed"
+      },
+      {
+        "agent": "main",
+        "entryId": "2b55165e",
+        "at": "2026-11-28T05:42:35.587Z",
+        "label": "bg_128",
+        "status": "completed"
+      },
+      {
+        "agent": "main",
+        "entryId": "e4f5809c",
+        "at": "2026-11-28T14:34:01.580Z",
+        "label": "bg_132",
+        "status": "completed"
+      },
+      {
+        "agent": "main",
+        "entryId": "b303c444",
+        "at": "2026-11-28T14:34:39.748Z",
+        "label": "bg_133",
+        "status": "completed"
+      },
+      {
+        "agent": "main",
+        "entryId": "73fc6b6b",
+        "at": "2026-11-28T14:35:05.097Z",
+        "label": "bg_134",
+        "status": "completed"
+      },
+      {
+        "agent": "main",
+        "entryId": "d5772b04",
+        "at": "2026-11-28T14:38:16.080Z",
+        "label": "bg_135",
+        "status": "completed"
+      },
+      {
+        "agent": "main",
+        "entryId": "406ff8f6",
+        "at": "2026-11-28T14:38:56.777Z",
+        "label": "bg_136",
+        "status": "completed"
+      },
+      {
+        "agent": "main",
+        "entryId": "efe3f480",
+        "at": "2026-11-28T14:42:03.130Z",
+        "label": "bg_137",
+        "status": "completed"
+      },
+      {
+        "agent": "main",
+        "entryId": "f9990215",
+        "at": "2026-11-28T14:42:11.444Z",
+        "label": "bg_138",
+        "status": "completed"
+      },
+      {
+        "agent": "main",
+        "entryId": "e64a6c6c",
+        "at": "2026-11-28T14:43:06.986Z",
+        "label": "bg_140",
+        "status": "completed"
+      },
+      {
+        "agent": "main",
+        "entryId": "53c22f37",
+        "at": "2026-11-28T14:44:10.111Z",
+        "label": "bg_141",
+        "status": "completed"
+      },
+      {
+        "agent": "main",
+        "entryId": "8fa8fbc1",
+        "at": "2026-11-28T14:55:16.088Z",
+        "label": "bg_143",
+        "status": "completed"
+      },
+      {
+        "agent": "Mesa203Build",
+        "entryId": "9bd2873c",
+        "at": "2026-11-28T03:05:05.349Z",
+        "label": "bg_76",
+        "status": "completed"
+      },
+      {
+        "agent": "Mesa203Build",
+        "entryId": "9dbbbf5c",
+        "at": "2026-11-28T04:32:03.455Z",
+        "label": "bg_90",
+        "status": "completed"
+      },
+      {
+        "agent": "Mesa203Build",
+        "entryId": "9d62fc80",
+        "at": "2026-11-28T05:24:18.938Z",
+        "label": "bg_117",
+        "status": "completed"
+      },
+      {
+        "agent": "Mesa203Build",
+        "entryId": "f51a9c8d",
+        "at": "2026-11-28T05:24:29.570Z",
+        "label": "bg_119",
+        "status": "completed"
+      },
+      {
+        "agent": "Mesa203Build",
+        "entryId": "26133432",
+        "at": "2026-11-28T05:31:45.351Z",
+        "label": "bg_124",
+        "status": "completed"
+      }
+    ]
+  },
+  "totals": {
+    "files": 65,
+    "bytes": 32448760
+  },
+  "omitted": []
+}
