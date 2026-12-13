@@ -1,0 +1,28 @@
+#!/bin/sh
+
+post_install() {
+	# This port targets OpenRC: the downstream 3.10 kernel is not suitable
+	# for current systemd requirements.
+	if ! command -v rc-update >/dev/null 2>&1; then
+		echo "j7elte-headless: OpenRC not detected; services were not enabled" >&2
+		return 0
+	fi
+
+	# Start network management and SSH on every boot. Wi-Fi credentials are
+	# supplied by the administrator through NetworkManager after first boot.
+	rc-update add networkmanager default
+	rc-update add sshd default
+
+	# Keep the modem/RIL packages installed, but do not let their unfinished
+	# hardware path block or slow a headless boot. They remain manually usable.
+	: > /etc/j7elte-cbd.disabled
+	rc-update del j7elte-cbd default >/dev/null 2>&1 || true
+	rc-update del j7elte-ril default >/dev/null 2>&1 || true
+}
+
+post_deinstall() {
+	if command -v rc-update >/dev/null 2>&1; then
+		rc-update del networkmanager default >/dev/null 2>&1 || true
+		rc-update del sshd default >/dev/null 2>&1 || true
+	fi
+}
