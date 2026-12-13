@@ -370,12 +370,10 @@ static int cbd_ioctl(unsigned long req, void *arg, const char *name)
 	return ret;
 }
 
-/* Stock security handshake (shannon_normal_boot): forward the TZ return
- * verbatim.  Mode 2 (CP_BOOT_RE_INIT) returns 0; mode 0 (NORMAL) returns
- * 0xFEED0002 (stock's accepted code, negative as int32).  The security
- * wrapper's table (0x62b74) accepts {0xFEED02, 0xFEED04, 0xFEED0002}, and
- * 0xFEED0002 is positive in the wrapper's comparison only because the ROM
- * reads it as an unsigned response word; treat all three as success. */
+/* Stock security handshake (shannon_normal_boot). Mode 2 and mode 0 must
+ * both return exactly zero. A non-zero FEED value is a secure-world failure
+ * response: stock cbd may continue past it, but S-Boot does not set the
+ * CP-power enable flag, so READ_CTRL/WRITE_CTRL remain blocked. */
 static int security_req(uint32_t mode, uint32_t size_boot, uint32_t size_main)
 {
 	struct modem_sec_req msr;
@@ -387,8 +385,8 @@ static int security_req(uint32_t mode, uint32_t size_boot, uint32_t size_main)
 	msr.size_main = size_main;
 
 	if (g.dry_run) {
-		LOG("[dry-run] ioctl SECURITY_REQ(mode%u)(0x%x)", mode,
-		    IOCTL_SECURITY_REQ);
+		LOG("[dry-run] ioctl SECURITY_REQ(mode%u, boot=0x%x, main=0x%x)(0x%x)",
+		    mode, size_boot, size_main, IOCTL_SECURITY_REQ);
 		return 0;
 	}
 
@@ -396,21 +394,18 @@ static int security_req(uint32_t mode, uint32_t size_boot, uint32_t size_main)
 		ret = ioctl(g.boot_fd, IOCTL_SECURITY_REQ, &msr);
 	} while (ret < 0 && errno == EINTR);
 
-	/* The kernel returns the TZ response word verbatim (errors as
-	 * -errno for transport failures, TZ codes as positive/negative
-	 * int32).  Stock accepts 0xFEED02, 0xFEED04 and 0xFEED0002. */
-	if (ret == 0 || (unsigned)ret == 0xFEED0002u ||
-	    (unsigned)ret == 0x00FEED02u || (unsigned)ret == 0x00FEED04u) {
-		VLOG("ioctl SECURITY_REQ(mode%u) ok (0x%x)", mode,
-		     (unsigned)ret);
+	/* Only zero means the S-Boot SHMEM-protection request succeeded. Values
+	 * such as 0xFEED0002 are raw secure-world failure codes, not ACKs. */
+	if (ret == 0) {
+		VLOG("ioctl SECURITY_REQ(mode%u) ok", mode);
 		return 0;
 	}
-	if (ret < 0)
-		LOG("ioctl SECURITY_REQ(mode%u) failed: %s", mode,
-		    strerror(errno));
+	if (ret < 0 && ret >= -4095)
+		LOG("ioctl SECURITY_REQ(mode%u) syscall failed: %s", mode,
+		    strerror(-ret));
 	else
-		LOG("ioctl SECURITY_REQ(mode%u) rejected: 0x%x", mode,
-		    (unsigned)ret);
+		LOG("ioctl SECURITY_REQ(mode%u) rejected by secure world: 0x%08x (expected 0)",
+		    mode, (uint32_t)ret);
 	return -1;
 }
 
@@ -921,8 +916,11 @@ static int boot_cp(const struct cp_toc *toc)
 	/* 1. bootloader into the CP boot region, before power-on. */
 	if (g.xmit_boot && xmit_bootloader(toc) < 0)
 		goto out;
-	/* 1b. stock order: security mode 0 with {BOOT size, TOC data_start}. */
-	if (security_req(0, toc->boot.size, toc->data_start) < 0)
+	/* 1b. S-Boot registers shared_sigdata_t at MAIN image end - 0x110.
+	 * size_main must therefore be the MAIN image length, not TOC data_start.
+	 * Passing data_start (0x200) points into the TOC and leaves the CP-power
+	 * enable flag clear; MODEM_BOOT_ON then fails with -EACCES. */
+	if (security_req(0, toc->boot.size, toc->main.size) < 0)
 		goto out;
 
 
