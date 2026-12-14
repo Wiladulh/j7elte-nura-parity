@@ -5,21 +5,29 @@ on:
     branches: [feature/j7elte-headless-server]
     paths:
       - "j700f-firmware-blobs.tar.gz"
+      - "code/pmaports/device/archived/device-samsung-j7elte/APKBUILD"
+      - "code/pmaports/device/archived/device-samsung-j7elte/device-samsung-j7elte.post-install"
       - "code/pmaports/device/archived/firmware-samsung-j7elte/files.sha512"
+      - "code/pmaports/device/archived/firmware-samsung-j7elte/APKBUILD"
+      - "code/pmaports/device/archived/j7elte-cbd/j7elte-cbd.initd"
+      - "code/pmaports/device/archived/linux-samsung-j7elte/config-samsung-j7elte.aarch64"
       - "scripts/audit-j700f-firmware.sh"
       - "scripts/test-j7elte-firmware-package.sh"
       - "scripts/test-j7elte-headless-profile.sh"
-      - "code/pmaports/device/archived/firmware-samsung-j7elte/APKBUILD"
       - ".github/workflows/j7elte-firmware-audit.yml"
   pull_request:
     branches: [main]
     paths:
       - "j700f-firmware-blobs.tar.gz"
-      - "scripts/test-j7elte-headless-profile.sh"
+      - "code/pmaports/device/archived/device-samsung-j7elte/APKBUILD"
+      - "code/pmaports/device/archived/device-samsung-j7elte/device-samsung-j7elte.post-install"
       - "code/pmaports/device/archived/firmware-samsung-j7elte/files.sha512"
+      - "code/pmaports/device/archived/firmware-samsung-j7elte/APKBUILD"
+      - "code/pmaports/device/archived/j7elte-cbd/j7elte-cbd.initd"
+      - "code/pmaports/device/archived/linux-samsung-j7elte/config-samsung-j7elte.aarch64"
       - "scripts/audit-j700f-firmware.sh"
       - "scripts/test-j7elte-firmware-package.sh"
-      - "code/pmaports/device/archived/firmware-samsung-j7elte/APKBUILD"
+      - "scripts/test-j7elte-headless-profile.sh"
       - ".github/workflows/j7elte-firmware-audit.yml"
   workflow_dispatch:
 
