@@ -74,10 +74,13 @@ config_paths = (
 )
 try:
     with tarfile.open(sys.argv[1], "r:gz") as archive:
+        normalized_members = {
+            str(PurePosixPath(member.name)): member
+            for member in archive.getmembers()
+        }
         for config_path in config_paths:
-            try:
-                member = archive.getmember(config_path)
-            except KeyError:
+            member = normalized_members.get(config_path)
+            if member is None:
                 continue
             stream = archive.extractfile(member)
             if stream is None:
