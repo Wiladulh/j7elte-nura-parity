@@ -15,6 +15,7 @@ on:
     branches: [main]
     paths:
       - "j700f-firmware-blobs.tar.gz"
+      - "scripts/test-j7elte-headless-profile.sh"
       - "code/pmaports/device/archived/firmware-samsung-j7elte/files.sha512"
       - "scripts/audit-j700f-firmware.sh"
       - "scripts/test-j7elte-firmware-package.sh"
