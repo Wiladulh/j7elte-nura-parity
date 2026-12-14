@@ -33,7 +33,7 @@ class NetworkManagerKeyfileTests(unittest.TestCase):
 
     def test_rejects_control_characters(self):
         with self.assertRaises(ValueError):
-            MODULE.validate("Home\\nWiFi", "password123")
+            MODULE.validate("Home\nWiFi", "password123")
 
 
 if __name__ == "__main__":
