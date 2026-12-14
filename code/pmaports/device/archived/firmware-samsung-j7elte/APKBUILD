@@ -6,7 +6,7 @@
 # remains a hardware-test requirement.
 pkgname=firmware-samsung-j7elte
 pkgver=1
-pkgrel=2
+pkgrel=3
 pkgdesc="Firmware for Samsung Galaxy J7 (j7elte, Exynos 7580)"
 url="https://opensource.samsung.com"
 arch="aarch64"
@@ -18,6 +18,18 @@ builddir="$srcdir"
 package() {
 	local _fw="$pkgdir/lib/firmware"
 	local _wifidir="$_fw/postmarketos/samsung-j7elte"
+	local _modem="$srcdir/modem.bin"
+
+	# CP firmware fallback used by j7elte-cbd when no RADIO block device is available.
+	if [ ! -s "$_modem" ]; then
+		echo "modem.bin is missing or empty in the J700F firmware archive" >&2
+		return 1
+	fi
+	if [ "$(od -An -tx1 -N4 "$_modem" | tr -d '[:space:]')" != "544f4300" ]; then
+		echo "modem.bin has an invalid Samsung TOC header" >&2
+		return 1
+	fi
+	install -Dm644 "$_modem" "$_wifidir/modem.bin"
 
 	# Wi-Fi: Broadcom bcmdhd opens these by absolute path.
 	install -Dm644 "$srcdir/wifi/bcmdhd_sta.bin" "$_wifidir/bcmdhd_sta.bin"

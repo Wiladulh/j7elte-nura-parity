@@ -4,7 +4,6 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - ".github/workflows/j7elte-headless-package-build.yml"
       - "code/pmaports/device/archived/**"
   workflow_dispatch:
 
@@ -98,7 +97,6 @@ jobs:
           PMB_APORTS: ${{ runner.temp }}/pmaports
           PMB_SRC: ${{ runner.temp }}/pmbootstrap-src
         run: |
-          mkdir -p "$RUNNER_TEMP/j7elte-build-evidence/packages"
           mkdir -p "$RUNNER_TEMP/j7elte-build-evidence/apkbuilds"
           find "$PMB_APORTS/device/archived" -mindepth 2 -maxdepth 2 -type f -name APKBUILD \
             -exec cp --parents '{}' "$RUNNER_TEMP/j7elte-build-evidence/apkbuilds/" \;
@@ -109,7 +107,7 @@ jobs:
           fi
           if [ -d "$PMB_WORK/packages" ]; then
             find "$PMB_WORK/packages" -type f -name '*.apk' \
-              -exec cp --parents '{}' "$RUNNER_TEMP/j7elte-build-evidence/packages/" \;
+              -printf '%f %s bytes\\n' | sort > "$RUNNER_TEMP/j7elte-build-evidence/package-apk-inventory.txt"
           fi
           {
             printf 'project_commit=%s\n' "$GITHUB_SHA"
