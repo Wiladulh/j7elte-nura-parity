@@ -10,7 +10,7 @@ apkbuild="$repo_root/code/pmaports/device/archived/firmware-samsung-j7elte/APKBU
   exit 2
 }
 
-expected_sha="$(grep -Eo '^[0-9a-f]{128}(?=  j700f-firmware-blobs\.tar\.gz$)' "$apkbuild" || true)"
+expected_sha="$(awk '$2 == "j700f-firmware-blobs.tar.gz" { print $1 }' "$apkbuild")"
 actual_sha="$(sha512sum "$archive" | cut -d ' ' -f1)"
 [[ -n "$expected_sha" && "$actual_sha" == "$expected_sha" ]] || {
   printf 'ERROR: APKBUILD source checksum mismatch (expected=%s actual=%s)\n' "$expected_sha" "$actual_sha" >&2
