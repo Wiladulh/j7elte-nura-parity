@@ -197,7 +197,7 @@ jobs:
           install_password="$(openssl rand -hex 32)"
           printf '::add-mask::%s\n' "$install_password"
           printf 'INSTALL_PASSWORD=%s\n' "$install_password" >> "$GITHUB_ENV"
-          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" install --split --password "$install_password"
+          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" install --split --password "$install_password" --add j7elte-cbd,j7elte-ril,firmware-samsung-j7elte
           unset install_password
 
       - name: Export boot and root filesystem images
