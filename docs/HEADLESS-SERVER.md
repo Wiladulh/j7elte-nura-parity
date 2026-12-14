@@ -90,8 +90,10 @@ configuration files: `wpa_supplicant.conf`,
 Cellular firmware is outside the current acceptance scope and the CP loader
 is disabled at boot. The Wi-Fi configuration/credential files are not
 substitutes for a NetworkManager system connection keyfile; their contents
-are not copied into the image. In particular, `cred.conf` is left
-uninspected and unused because it may contain device or network credentials.
+are not copied into the image. CI inspected only their configuration field
+names (never printed values) and found no network blocks or SSID/PSK/password
+fields in those four files. `cred.conf` remains unused because its purpose
+is unclear and NetworkManager does not consume it.
 
 The five differing Wi-Fi/NVRAM blobs are J700F-specific. The supplied
 archive's NVRAM metadata reports boardtype=0x0727, boardrev=0x1101,
