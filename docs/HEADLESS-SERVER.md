@@ -90,11 +90,14 @@ J700F archive as the available Wi-Fi firmware source; Wi-Fi association,
 stability, and regulatory behavior still require testing on the actual
 SM-J700M. Do not describe this as verified hardware compatibility.
 
-The current firmware APKBUILD still expects a generated `firmware.tar.gz`
-and its extractor still expects a J700M AP tar. That package recipe has not
-yet been switched to consume the supplied J700F archive. This is the next
-firmware integration task; no external ROM or additional firmware source is
-authorized. The CP loader and RIL are native userspace implementations in
+The firmware APKBUILD now consumes the committed J700F archive
+directly from a pinned repository commit and verifies its SHA-512 before
+unpacking. Its package function installs the five J700F Wi-Fi/NVRAM blobs and
+the six blobs that match the J700M manifest. The original J700M extraction
+script and manifest remain in the repository as provenance/reference files;
+the stock J700M AP tar is not required by this package recipe. A CI staging
+test checks the source checksum and all 12 installed paths against the
+archive. This validates package file placement, not actual radio behavior. The CP loader and RIL are native userspace implementations in
 this repository, not proprietary RIL binaries. Cellular firmware loading is
 optional for this headless profile because the CP loader is deliberately not
 started.
