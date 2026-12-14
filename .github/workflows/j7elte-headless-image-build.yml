@@ -377,6 +377,7 @@ jobs:
             printf 'ui=none\n'
             printf 'service_manager=openrc\n'
             printf 'networkmanager_profile=installed\n'
+            printf 'usb_recovery=rndis_enabled_on_first_boot\n'
             printf 'ssh_authorized_key=installed\n'
             printf 'modem_packages_installed=j7elte-cbd,j7elte-ril\n'
             printf 'modem_firmware_fallback=present_and_toc_valid\n'
