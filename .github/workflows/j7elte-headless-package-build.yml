@@ -6,79 +6,14 @@ on:
     paths:
       - ".github/workflows/j7elte-headless-package-build.yml"
       - "code/pmaports/device/archived/**"
-      - ".github/workflows/j7elte-headless-image-build.yml"
-      - "scripts/write_nm_keyfile.py"
-      - "tests/test_write_nm_keyfile.py"
-      - "docs/HEADLESS-IMAGE-BUILD.md"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  detect-changes:
-    runs-on: ubuntu-24.04
-    outputs:
-      package_build: ${{ steps.filter.outputs.package_build }}
-      image_validation: ${{ steps.filter.outputs.image_validation }}
-    steps:
-      - name: Check out project history
-        uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
-
-      - name: Classify changed paths
-        id: filter
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
-            echo "package_build=true" >> "$GITHUB_OUTPUT"
-            echo "image_validation=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          git diff --name-only "$BASE_SHA" "$HEAD_SHA" > "$RUNNER_TEMP/changed-files.txt"
-          if grep -q '^code/pmaports/device/archived/' "$RUNNER_TEMP/changed-files.txt"; then
-            package_build=true
-          elif grep -Fqx '.github/workflows/j7elte-headless-package-build.yml' "$RUNNER_TEMP/changed-files.txt" \
-            && ! grep -Fqx '.github/workflows/j7elte-headless-image-build.yml' "$RUNNER_TEMP/changed-files.txt" \
-            && ! grep -Fqx 'scripts/write_nm_keyfile.py' "$RUNNER_TEMP/changed-files.txt" \
-            && ! grep -Fqx 'tests/test_write_nm_keyfile.py' "$RUNNER_TEMP/changed-files.txt" \
-            && ! grep -Fqx 'docs/HEADLESS-IMAGE-BUILD.md' "$RUNNER_TEMP/changed-files.txt"; then
-            package_build=true
-          else
-            package_build=false
-          fi
-          if grep -Fqx '.github/workflows/j7elte-headless-image-build.yml' "$RUNNER_TEMP/changed-files.txt" \
-            || grep -Fqx 'scripts/write_nm_keyfile.py' "$RUNNER_TEMP/changed-files.txt" \
-            || grep -Fqx 'tests/test_write_nm_keyfile.py' "$RUNNER_TEMP/changed-files.txt" \
-            || grep -Fqx 'docs/HEADLESS-IMAGE-BUILD.md' "$RUNNER_TEMP/changed-files.txt"; then
-            image_validation=true
-          else
-            image_validation=false
-          fi
-          printf 'package_build=%s\n' "$package_build" >> "$GITHUB_OUTPUT"
-          printf 'image_validation=%s\n' "$image_validation" >> "$GITHUB_OUTPUT"
-
-  validate-image-provisioning:
-    needs: detect-changes
-    if: needs.detect-changes.outputs.image_validation == 'true'
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Check out project
-        uses: actions/checkout@v6
-
-      - name: Test NetworkManager profile writer
-        run: |
-          python3 -m py_compile scripts/write_nm_keyfile.py
-          python3 -m unittest discover -s tests -p 'test_write_nm_keyfile.py' -v
-
   build-packages:
-    needs: detect-changes
-    if: needs.detect-changes.outputs.package_build == 'true'
-
+    runs-on: ubuntu-24.04
     timeout-minutes: 360
     steps:
       - name: Check out project
