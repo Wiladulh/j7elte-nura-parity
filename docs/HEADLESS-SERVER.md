@@ -71,18 +71,26 @@ implied by host-mode support.
 ## Build limitations
 
 This repository is a code/documentation snapshot, not a self-contained
-postmarketOS build workspace. It explicitly omits the complete kernel
-source tree, build toolchain, stock ROM, extracted Samsung firmware blobs,
-and proprietary modem/RIL binaries. The archived package recipes also need
-to be imported into a compatible pmaports checkout before pmbootstrap can
-resolve them.
+postmarketOS build workspace. The kernel source is fetched by its APKBUILD
+from the pinned LineageOS commit during a build; it is not vendored in this
+repository. The generated `firmware.tar.gz` is also absent from Git. The
+firmware package's extraction script expects the SM-J700M AP firmware
+`J700MUBU2BRC2` and extracts the Wi-Fi, Bluetooth, camera, and codec blobs
+from its `system.img`. The CP loader and RIL are native userspace
+implementations in this repository, not proprietary RIL binaries. Cellular
+firmware loading is optional for this headless profile because the CP loader
+is deliberately not started. The archived package recipes still need to be
+imported into a compatible pmaports checkout before pmbootstrap can resolve
+them.
 
 Therefore this profile change is not itself a flashable image. A complete
 image build still requires:
 1. A Linux build host with a compatible pmbootstrap installation.
 2. A compatible pmaports revision and the archived device/kernel packages.
-3. The exact SM-J700M stock firmware supplied locally so the firmware
-   extraction package can populate Wi-Fi and other required blobs.
+3. The SM-J700M AP firmware build `J700MUBU2BRC2` supplied locally, then
+   `extract-firmware.sh` must generate and checksum `firmware.tar.gz` so the
+   firmware package can populate Wi-Fi and the retained Bluetooth/camera
+   functions.
 4. A build and install configuration selecting OpenRC and no graphical UI.
 5. A locally provisioned NetworkManager keyfile and a secure SSH login path.
 6. A successful package build, rootfs image build, boot image build, and
