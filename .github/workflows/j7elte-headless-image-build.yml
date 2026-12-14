@@ -1,0 +1,290 @@
+name: J7ELTE headless image build
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/j7elte-headless-image-build.yml"
+      - "scripts/write_nm_keyfile.py"
+      - "tests/test_write_nm_keyfile.py"
+      - "docs/HEADLESS-IMAGE-BUILD.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v6
+
+      - name: Test NetworkManager profile writer
+        run: |
+          python3 -m py_compile scripts/write_nm_keyfile.py
+          python3 -m unittest discover -s tests -p 'test_write_nm_keyfile.py' -v
+
+  build-headless-image:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v6
+
+      - name: Validate required secrets and SSH key
+        env:
+          J7ELTE_WIFI_SSID: ${{ secrets.J7ELTE_WIFI_SSID }}
+          J7ELTE_WIFI_PASSWORD: ${{ secrets.J7ELTE_WIFI_PASSWORD }}
+          J7ELTE_SSH_PUBLIC_KEY: ${{ secrets.J7ELTE_SSH_PUBLIC_KEY }}
+        run: |
+          set -euo pipefail
+          for name in J7ELTE_WIFI_SSID J7ELTE_WIFI_PASSWORD J7ELTE_SSH_PUBLIC_KEY; do
+            if [[ -z "${!name}" ]]; then
+              printf 'Missing required repository secret: %s\n' "$name" >&2
+              exit 1
+            fi
+            printf '::add-mask::%s\n' "${!name}"
+          done
+
+          if [[ "$J7ELTE_SSH_PUBLIC_KEY" == *$'\n'* || "$J7ELTE_SSH_PUBLIC_KEY" == *$'\r'* ]]; then
+            echo "J7ELTE_SSH_PUBLIC_KEY must contain exactly one public-key line" >&2
+            exit 1
+          fi
+
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$J7ELTE_SSH_PUBLIC_KEY" > "$HOME/.ssh/j7elte.pub"
+          chmod 600 "$HOME/.ssh/j7elte.pub"
+          ssh-keygen -lf "$HOME/.ssh/j7elte.pub" >/dev/null
+
+          key_type="$(awk 'NR == 1 { print $1 }' "$HOME/.ssh/j7elte.pub")"
+          case "$key_type" in
+            ssh-ed25519|ssh-rsa) ;;
+            *)
+              echo "Use an ssh-ed25519 or ssh-rsa key; age cannot encrypt to other SSH key types" >&2
+              exit 1
+              ;;
+          esac
+
+      - name: Install pmbootstrap host requirements
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            age git python3 python3-venv python3-pip openssh-client openssl \
+            kpartx dosfstools e2fsprogs qemu-user-static binfmt-support
+
+      - name: Fetch Nura stable pmaports
+        id: pmaports
+        run: |
+          git clone --depth 1 --branch v26.06 \
+            https://gitlab.nura.eco/nura/pmaports.git \
+            "$RUNNER_TEMP/pmaports"
+          printf 'sha=%s\n' "$(git -C "$RUNNER_TEMP/pmaports" rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Install official Nura pmbootstrap
+        id: pmbootstrap
+        run: |
+          git clone --depth 1 \
+            https://gitlab.nura.eco/nura/pmbootstrap.git \
+            "$RUNNER_TEMP/pmbootstrap-src"
+          printf 'sha=%s\n' "$(git -C "$RUNNER_TEMP/pmbootstrap-src" rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          python3 -m venv "$RUNNER_TEMP/pmbootstrap-venv"
+          "$RUNNER_TEMP/pmbootstrap-venv/bin/python" -m pip install --upgrade pip
+          "$RUNNER_TEMP/pmbootstrap-venv/bin/python" -m pip install "$RUNNER_TEMP/pmbootstrap-src"
+          echo "$RUNNER_TEMP/pmbootstrap-venv/bin" >> "$GITHUB_PATH"
+
+      - name: Configure pmbootstrap for the J7ELTE headless image
+        env:
+          PMB_WORK: ${{ runner.temp }}/j7elte-pmbootstrap-work
+          PMB_APORTS: ${{ runner.temp }}/pmaports
+        run: |
+          set -euo pipefail
+          mkdir -p "$PMB_WORK/cache_ccache_x86_64"
+          git -C "$PMB_APORTS" fetch --depth=1 origin +refs/heads/main:refs/remotes/origin/main
+          git -C "$PMB_APORTS" show origin/main:channels.cfg >/dev/null
+          set +o pipefail
+          {
+            printf '\n\nv26.06\n'
+            yes ''
+          } | pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" init --shallow-initial-clone
+          set -o pipefail
+          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config is_default_channel false
+          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config ccache_size 2G
+          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config ui none
+          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config service_manager openrc
+          cp -a code/pmaports/device/archived/. "$PMB_APORTS/device/archived/"
+          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config device samsung-j7elte
+          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config user user
+          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config hostname j7elte-headless
+          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config timezone Asia/Jakarta
+          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config locale en_US.UTF-8
+          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config build_default_device_arch true
+          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config build_pkgs_on_install true
+          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config jobs 4
+          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config ssh_keys true
+          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config ssh_key_glob "$HOME/.ssh/j7elte.pub"
+          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" status
+
+      - name: Cache pmbootstrap kernel compiler output
+        uses: Wiladulh/github-actions-library/actions/ccache@v1
+        with:
+          cache-directory: ${{ runner.temp }}/j7elte-pmbootstrap-work/cache_ccache_x86_64
+          cache-key: ubuntu-24.04-x86_64-nura-v26.06-pmaports-${{ steps.pmaports.outputs.sha }}-pmbootstrap-${{ steps.pmbootstrap.outputs.sha }}-kernel-${{ hashFiles('code/pmaports/device/archived/linux-samsung-j7elte/**', 'code/pmaports/device/archived/device-samsung-j7elte/**') }}
+          cache-version: '1'
+
+      - name: Build device package and dependencies
+        env:
+          PMB_WORK: ${{ runner.temp }}/j7elte-pmbootstrap-work
+          PMB_APORTS: ${{ runner.temp }}/pmaports
+        run: |
+          sudo chmod -R a+rwX "$PMB_WORK/cache_ccache_x86_64"
+          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" build --arch aarch64 device-samsung-j7elte
+
+      - name: Install the split headless system image
+        env:
+          PMB_WORK: ${{ runner.temp }}/j7elte-pmbootstrap-work
+          PMB_APORTS: ${{ runner.temp }}/pmaports
+        run: |
+          set -euo pipefail
+          install_password="$(openssl rand -hex 32)"
+          printf '::add-mask::%s\n' "$install_password"
+          printf 'INSTALL_PASSWORD=%s\n' "$install_password" >> "$GITHUB_ENV"
+          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" install --split --password "$install_password"
+          unset install_password
+
+      - name: Export boot and root filesystem images
+        env:
+          PMB_WORK: ${{ runner.temp }}/j7elte-pmbootstrap-work
+          PMB_APORTS: ${{ runner.temp }}/pmaports
+          EXPORT_DIR: ${{ runner.temp }}/j7elte-headless-export
+        run: |
+          set -euo pipefail
+          rm -rf "$EXPORT_DIR"
+          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" export "$EXPORT_DIR"
+          find "$EXPORT_DIR" -maxdepth 3 -type f -printf '%p %s bytes\n'
+          test -n "$(find "$EXPORT_DIR" -maxdepth 3 -type f -print -quit)"
+
+      - name: Provision Wi-Fi and encrypt the image export
+        env:
+          J7ELTE_WIFI_SSID: ${{ secrets.J7ELTE_WIFI_SSID }}
+          J7ELTE_WIFI_PASSWORD: ${{ secrets.J7ELTE_WIFI_PASSWORD }}
+          PMB_WORK: ${{ runner.temp }}/j7elte-pmbootstrap-work
+          PMB_APORTS: ${{ runner.temp }}/pmaports
+          EXPORT_DIR: ${{ runner.temp }}/j7elte-headless-export
+          EVIDENCE_DIR: ${{ runner.temp }}/j7elte-build-evidence
+        run: |
+          set -euo pipefail
+          mkdir -p "$EVIDENCE_DIR"
+          mountpoint="$RUNNER_TEMP/j7elte-rootfs-mount"
+          keyfile_tmp="$RUNNER_TEMP/home-wifi.nmconnection"
+          encrypted="$EVIDENCE_DIR/j7elte-headless-export.tar.gz.age"
+          mkdir -p "$mountpoint"
+
+          rootfs_images=()
+          while IFS= read -r -d '' candidate; do
+            fs_type="$(sudo blkid -p -s TYPE -o value "$candidate" 2>/dev/null || true)"
+            if [[ "$fs_type" == "ext4" ]]; then
+              rootfs_images+=("$candidate")
+            fi
+          done < <(find "$EXPORT_DIR" -type f -print0)
+
+          if [[ "${#rootfs_images[@]}" -ne 1 ]]; then
+            printf 'Expected exactly one ext4 rootfs image; found %s\n' "${#rootfs_images[@]}" >&2
+            exit 1
+          fi
+          rootfs_image="${rootfs_images[0]}"
+
+          cleanup_mount() {
+            if mountpoint -q "$mountpoint"; then
+              sudo umount "$mountpoint"
+            fi
+            rm -f "$keyfile_tmp"
+          }
+          trap cleanup_mount EXIT
+
+          sudo mount -t ext4 -o loop,rw "$rootfs_image" "$mountpoint"
+          python3 scripts/write_nm_keyfile.py "$keyfile_tmp"
+          sudo install -D -o root -g root -m 600 "$keyfile_tmp" \
+            "$mountpoint/etc/NetworkManager/system-connections/home-wifi.nmconnection"
+
+          authorized_keys="$mountpoint/home/user/.ssh/authorized_keys"
+          if [[ ! -s "$authorized_keys" ]] || ! grep -Fqx -- "$J7ELTE_SSH_PUBLIC_KEY" "$authorized_keys"; then
+            echo "The configured SSH public key was not installed into /home/user/.ssh/authorized_keys" >&2
+            exit 1
+          fi
+          test -e "$mountpoint/etc/runlevels/default/networkmanager"
+          test -e "$mountpoint/etc/runlevels/default/sshd"
+          test -e "$mountpoint/etc/j7elte-cbd.disabled"
+          test ! -e "$mountpoint/etc/runlevels/default/j7elte-cbd"
+          test ! -e "$mountpoint/etc/runlevels/default/j7elte-ril"
+
+          profile="$mountpoint/etc/NetworkManager/system-connections/home-wifi.nmconnection"
+          permissions="$(sudo stat -c '%a:%u:%g' "$profile")"
+          test "$permissions" = "600:0:0"
+          cleanup_mount
+          trap - EXIT
+
+          {
+            printf 'project_commit=%s\n' "$GITHUB_SHA"
+            printf 'pmaports_branch=v26.06\n'
+            printf 'pmaports_commit=%s\n' "$(git -C "$PMB_APORTS" rev-parse HEAD)"
+            printf 'pmbootstrap_commit=%s\n' "$(git -C "$RUNNER_TEMP/pmbootstrap-src" rev-parse HEAD)"
+            printf 'device=samsung-j7elte\n'
+            printf 'architecture=aarch64\n'
+            printf 'ui=none\n'
+            printf 'service_manager=openrc\n'
+            printf 'networkmanager_profile=installed\n'
+            printf 'ssh_authorized_key=installed\n'
+            printf 'modem_autostart=disabled\n'
+            printf 'rootfs_image=%s\n' "$rootfs_image"
+          } > "$EXPORT_DIR/build-info.txt"
+
+          tar --sparse -czf - -C "$EXPORT_DIR" . | \
+            age -R "$HOME/.ssh/j7elte.pub" -o "$encrypted"
+          sha256sum "$encrypted" > "$encrypted.sha256"
+          printf 'Encrypted image artifact: %s (%s bytes)\n' "$encrypted" "$(stat -c %s "$encrypted")"
+          find "$EXPORT_DIR" -maxdepth 3 -type f -printf '%f %s bytes\n'
+
+      - name: Collect sanitized build logs
+        if: always()
+        env:
+          PMB_WORK: ${{ runner.temp }}/j7elte-pmbootstrap-work
+          EVIDENCE_DIR: ${{ runner.temp }}/j7elte-build-evidence
+          INSTALL_PASSWORD: ${{ env.INSTALL_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$EVIDENCE_DIR"
+          if [[ -f "$PMB_WORK/log.txt" ]]; then
+            python3 - "$PMB_WORK/log.txt" "$EVIDENCE_DIR/pmbootstrap.log" <<'PY'
+          import os
+          import pathlib
+          import sys
+
+          source = pathlib.Path(sys.argv[1]).read_text(errors="replace")
+          password = os.environ.get("INSTALL_PASSWORD", "")
+          if password:
+              source = source.replace(password, "[REDACTED]")
+          pathlib.Path(sys.argv[2]).write_text(source)
+          PY
+          fi
+          if [[ -f "$EVIDENCE_DIR/j7elte-headless-export.tar.gz.age" ]]; then
+            sha256sum "$EVIDENCE_DIR/j7elte-headless-export.tar.gz.age" > "$EVIDENCE_DIR/j7elte-headless-export.tar.gz.age.sha256"
+          fi
+
+      - name: Upload encrypted image and build evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: j7elte-headless-image-${{ github.run_id }}
+          path: ${{ runner.temp }}/j7elte-build-evidence/
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Shut down pmbootstrap
+        if: always()
+        env:
+          PMB_WORK: ${{ runner.temp }}/j7elte-pmbootstrap-work
+          PMB_APORTS: ${{ runner.temp }}/pmaports
+        run: pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" shutdown || true
