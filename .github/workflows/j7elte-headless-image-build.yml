@@ -320,7 +320,21 @@ jobs:
           test -f "$(rootfs_path /etc/init.d/j7elte-ril)"
 
           test -f "$(rootfs_path /etc/init.d/j7elte-usb-recovery)"
-          test -L "$mountpoint/etc/runlevels/default/j7elte-usb-recovery"
+          # The device package post-install hook does not reliably create the
+          # OpenRC runlevel link in pmbootstrap's exported rootfs. Enable the
+          # service explicitly in the image before validating first-boot USB.
+          usb_recovery_link="$mountpoint/etc/runlevels/default/j7elte-usb-recovery"
+          sudo install -d "$mountpoint/etc/runlevels/default"
+          if [[ -e "$usb_recovery_link" && ! -L "$usb_recovery_link" ]]; then
+            echo "USB recovery runlevel entry exists but is not a symlink" >&2
+            exit 1
+          fi
+          if [[ ! -L "$usb_recovery_link" ]]; then
+            sudo ln -s ../../init.d/j7elte-usb-recovery "$usb_recovery_link"
+          fi
+          test -L "$usb_recovery_link"
+          test "$(sudo readlink "$usb_recovery_link")" = "../../init.d/j7elte-usb-recovery"
+          test "$(sudo readlink -f "$usb_recovery_link")" = "$(rootfs_path /etc/init.d/j7elte-usb-recovery)"
           usb_profile="$(rootfs_path /etc/NetworkManager/system-connections/usb-recovery.nmconnection)"
           test -s "$usb_profile"
           test "$(sudo stat -c '%a:%u:%g' "$usb_profile")" = "600:0:0"
