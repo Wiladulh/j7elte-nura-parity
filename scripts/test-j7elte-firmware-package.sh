@@ -42,6 +42,9 @@ for name in bcmdhd_sta.bin bcmdhd_apsta.bin bcmdhd_mfg.bin nvram_net.txt nvram_m
   check_file "$tmp/src/wifi/$name" "$wifidir/$name"
 done
 
+check_file "$tmp/src/modem.bin" "$wifidir/modem.bin"
+modem_toc="$(od -An -tx1 -N4 "$wifidir/modem.bin" | tr -d '[:space:]')"
+[[ "$modem_toc" == "544f4300" ]] || { printf 'ERROR: packaged modem.bin has an invalid Samsung TOC header\n' >&2; exit 1; }
 check_file "$tmp/src/vendor_fw/firmware/bcm43438A1_V0051.0230.hcd" "$wifidir/BCM43430A1.hcd"
 check_file "$tmp/src/vendor_fw/firmware/bcm43438A1_V0051.0230.hcd" "$wifidir/bcm43438A1_V0051.0230.hcd"
 for name in fimc_is_fw2_3l2.bin setfile_3l2.bin setfile_5e3.bin fimc_is_fd.bin mfc_fw.bin; do
@@ -49,9 +52,9 @@ for name in fimc_is_fw2_3l2.bin setfile_3l2.bin setfile_5e3.bin fimc_is_fd.bin m
 done
 
 count="$(find "$tmp/pkg" -type f | wc -l | tr -d ' ')"
-[[ "$count" -eq 12 ]] || {
-  printf 'ERROR: expected 12 installed paths, found %s\n' "$count" >&2
+[[ "$count" -eq 13 ]] || {
+  printf 'ERROR: expected 13 installed paths, found %s\n' "$count" >&2
   exit 1
 }
 
-printf 'PASS: firmware APKBUILD checksum verified and all 12 installed paths match the committed J700F archive.\n'
+printf 'PASS: firmware APKBUILD checksum verified and all 13 installed paths match the committed J700F archive.\n'
