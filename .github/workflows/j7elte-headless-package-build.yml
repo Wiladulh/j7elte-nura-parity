@@ -88,7 +88,7 @@ jobs:
           PMB_WORK: ${{ runner.temp }}/j7elte-pmbootstrap-work
           PMB_APORTS: ${{ runner.temp }}/pmaports
         run: |
-          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" checksum --changed
+          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" checksum j7elte-audio-jack j7elte-audio-ucm j7elte-bt j7elte-cam j7elte-cbd j7elte-fde j7elte-gpsd j7elte-gpu-soft j7elte-power j7elte-ril j7elte-sensors j7elte-wifi
 
       - name: Build the device package and all dependencies
         env:
