@@ -1,4 +1,3 @@
-# Maintainer: ROM/Nura parity integration (SM-J700M / j7elte)
 #
 # Userspace bring-up for the BCM43438 Bluetooth controller on UART 3
 # (/dev/ttySAC3).  The kernel has CONFIG_BT_HCIUART(_H4)=y but no hci_bcm /
