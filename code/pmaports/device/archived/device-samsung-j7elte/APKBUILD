@@ -3,7 +3,7 @@
 maintainer=""
 pkgname=device-samsung-j7elte
 pkgdesc="Samsung Galaxy J7"
-pkgver=4
+pkgver=5
 pkgrel=0
 url="https://postmarketos.org"
 license="MIT"
@@ -25,6 +25,7 @@ depends="
 	j7elte-wifi
 	mkbootimg
 	networkmanager
+	networkmanager-wifi
 	openssh
 	postmarketos-base
 "
@@ -42,5 +43,5 @@ package() {
 
 sha512sums="
 2490e1182fca8a28d87b60368ffafaa0f84cdffce768b1b7136b338986e624ecfc534e101d5102baaf90dd205f9e21ab6ce184025a473812693b595be895b653  deviceinfo
-d6080bdd43ede355c558da96b65a8e1e2f881485c025b116f7e2c84d43309af2ff3b0770e0dfa44803af3d762e0f13677a2682d34d4e7c14779c9e25213fa6bf  device-samsung-j7elte.post-install
+d6080bdd43ede355c558da96b65a8e1e2f881485c025b116e7f2c84d43309af2ff3b0770e0dfa44803af3d762e0f13677a2682d34d4e7c14779c9e25213fa6bf  device-samsung-j7elte.post-install
 "
