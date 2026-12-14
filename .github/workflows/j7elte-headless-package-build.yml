@@ -74,7 +74,6 @@ jobs:
           pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config build_default_device_arch true
           pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config build_pkgs_on_install true
           pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config jobs 4
-          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" deviceinfo_parse samsung-j7elte
           pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" status
 
       - name: Cache pmbootstrap kernel compiler output
