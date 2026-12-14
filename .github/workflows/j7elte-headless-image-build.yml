@@ -279,6 +279,13 @@ jobs:
           done
           test -x "$mountpoint/usr/bin/j7elte-cbd"
           test -x "$mountpoint/usr/bin/j7elte-ril"
+          modem_image="$mountpoint/lib/firmware/postmarketos/samsung-j7elte/modem.bin"
+          test -s "$modem_image"
+          modem_toc="$(od -An -tx1 -N4 "$modem_image" | tr -d '[:space:]')"
+          if [[ "$modem_toc" != "544f4300" ]]; then
+            echo "Packaged modem.bin has an invalid Samsung TOC header" >&2
+            exit 1
+          fi
           test -f "$mountpoint/etc/init.d/j7elte-cbd"
           test -f "$mountpoint/etc/init.d/j7elte-ril"
 
@@ -311,6 +318,7 @@ jobs:
             printf 'networkmanager_profile=installed\n'
             printf 'ssh_authorized_key=installed\n'
             printf 'modem_packages_installed=j7elte-cbd,j7elte-ril\n'
+            printf 'modem_firmware_fallback=present_and_toc_valid\n'
             printf 'modem_autostart=disabled\n'
             printf 'rootfs_image=%s\n' "$rootfs_image"
           } > "$EXPORT_DIR/build-info.txt"
