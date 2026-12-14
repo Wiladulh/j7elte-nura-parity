@@ -56,7 +56,7 @@ jobs:
           git -C "$PMB_APORTS" show origin/main:channels.cfg >/dev/null
           set +o pipefail
           {
-            printf '\\n\\nv26.06\\n'
+            printf '\n\nv26.06\n'
             yes ''
           } | pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" init --shallow-initial-clone
           set -o pipefail
