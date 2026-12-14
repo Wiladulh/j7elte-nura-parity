@@ -1,0 +1,68 @@
+#!/sbin/openrc-run
+
+description="USB RNDIS recovery network"
+
+depend() {
+    before networkmanager sshd
+}
+
+start() {
+    local gadget="/sys/class/android_usb/android0"
+    local enabled
+    local functions
+    local attempt
+
+    if [ ! -d "$gadget" ] || [ ! -r "$gadget/enable" ] || [ ! -w "$gadget/enable" ] || [ ! -r "$gadget/functions" ] || [ ! -w "$gadget/functions" ]; then
+        eerror "Samsung Android USB gadget sysfs interface is unavailable"
+        return 1
+    fi
+
+    enabled="$(cat "$gadget/enable")"
+    functions="$(cat "$gadget/functions")"
+
+    if [ "$enabled" = "1" ] && [ "$functions" = "rndis" ]; then
+        :
+    else
+        if [ "$enabled" = "1" ]; then
+            echo 0 > "$gadget/enable" || return 1
+        fi
+
+        echo rndis > "$gadget/functions" || {
+            eerror "Kernel rejected the RNDIS USB gadget function"
+            return 1
+        }
+
+        functions="$(cat "$gadget/functions")"
+        if [ "$functions" != "rndis" ]; then
+            eerror "USB gadget did not accept the requested RNDIS function"
+            return 1
+        fi
+
+        echo 1 > "$gadget/enable" || {
+            eerror "Could not enable the RNDIS USB gadget"
+            return 1
+        }
+    fi
+
+    attempt=0
+    while [ "$attempt" -lt 15 ]; do
+        if [ -d /sys/class/net/rndis0 ]; then
+            ebegin "USB RNDIS recovery network is ready"
+            eend 0
+            return 0
+        fi
+        attempt=$((attempt + 1))
+        sleep 1
+    done
+
+    eerror "RNDIS was enabled but the rndis0 network interface did not appear"
+    return 1
+}
+
+stop() {
+    local gadget="/sys/class/android_usb/android0"
+
+    if [ -w "$gadget/enable" ] && [ "$(cat "$gadget/enable" 2>/dev/null)" = "1" ]; then
+        echo 0 > "$gadget/enable"
+    fi
+}
