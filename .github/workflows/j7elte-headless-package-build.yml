@@ -83,6 +83,13 @@ jobs:
           cache-key: ubuntu-24.04-x86_64-nura-v26.06-pmaports-${{ steps.pmaports.outputs.sha }}-pmbootstrap-${{ steps.pmbootstrap.outputs.sha }}-kernel-${{ hashFiles('code/pmaports/device/archived/linux-samsung-j7elte/**', 'code/pmaports/device/archived/device-samsung-j7elte/**') }}
           cache-version: '1'
 
+      - name: Recalculate checksums for modified local device packages
+        env:
+          PMB_WORK: ${{ runner.temp }}/j7elte-pmbootstrap-work
+          PMB_APORTS: ${{ runner.temp }}/pmaports
+        run: |
+          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" checksum --changed
+
       - name: Build the device package and all dependencies
         env:
           PMB_WORK: ${{ runner.temp }}/j7elte-pmbootstrap-work
@@ -99,6 +106,9 @@ jobs:
           PMB_SRC: ${{ runner.temp }}/pmbootstrap-src
         run: |
           mkdir -p "$RUNNER_TEMP/j7elte-build-evidence/packages"
+          mkdir -p "$RUNNER_TEMP/j7elte-build-evidence/apkbuilds"
+          find "$PMB_APORTS/device/archived" -mindepth 2 -maxdepth 2 -type f -name APKBUILD \
+            -exec cp --parents '{}' "$RUNNER_TEMP/j7elte-build-evidence/apkbuilds/" \;
           if [ -f "$PMB_WORK/log.txt" ]; then
             cp "$PMB_WORK/log.txt" "$RUNNER_TEMP/j7elte-build-evidence/pmbootstrap.log"
           else
