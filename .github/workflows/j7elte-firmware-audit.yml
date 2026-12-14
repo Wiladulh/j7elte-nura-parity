@@ -1,0 +1,49 @@
+name: J7ELTE firmware archive audit
+
+on:
+  push:
+    branches: [feature/j7elte-headless-server]
+    paths:
+      - "j700f-firmware-blobs.tar.gz"
+      - "code/pmaports/device/archived/device-samsung-j7elte/APKBUILD"
+      - "code/pmaports/device/archived/device-samsung-j7elte/device-samsung-j7elte.post-install"
+      - "code/pmaports/device/archived/firmware-samsung-j7elte/files.sha512"
+      - "code/pmaports/device/archived/firmware-samsung-j7elte/APKBUILD"
+      - "code/pmaports/device/archived/j7elte-cbd/j7elte-cbd.initd"
+      - "code/pmaports/device/archived/linux-samsung-j7elte/config-samsung-j7elte.aarch64"
+      - "scripts/audit-j700f-firmware.sh"
+      - "scripts/test-j7elte-firmware-package.sh"
+      - "scripts/test-j7elte-headless-profile.sh"
+      - ".github/workflows/j7elte-firmware-audit.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "j700f-firmware-blobs.tar.gz"
+      - "code/pmaports/device/archived/device-samsung-j7elte/APKBUILD"
+      - "code/pmaports/device/archived/device-samsung-j7elte/device-samsung-j7elte.post-install"
+      - "code/pmaports/device/archived/firmware-samsung-j7elte/files.sha512"
+      - "code/pmaports/device/archived/firmware-samsung-j7elte/APKBUILD"
+      - "code/pmaports/device/archived/j7elte-cbd/j7elte-cbd.initd"
+      - "code/pmaports/device/archived/linux-samsung-j7elte/config-samsung-j7elte.aarch64"
+      - "scripts/audit-j700f-firmware.sh"
+      - "scripts/test-j7elte-firmware-package.sh"
+      - "scripts/test-j7elte-headless-profile.sh"
+      - ".github/workflows/j7elte-firmware-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Audit J700F blobs against the existing J700M manifest
+        run: |
+          bash scripts/audit-j700f-firmware.sh
+          bash scripts/test-j7elte-firmware-package.sh
+          bash scripts/test-j7elte-headless-profile.sh
