@@ -1,6 +1,13 @@
 name: J7ELTE firmware archive audit
 
 on:
+  push:
+    branches: [feature/j7elte-headless-server]
+    paths:
+      - "j700f-firmware-blobs.tar.gz"
+      - "code/pmaports/device/archived/firmware-samsung-j7elte/files.sha512"
+      - "scripts/audit-j700f-firmware.sh"
+      - ".github/workflows/j7elte-firmware-audit.yml"
   pull_request:
     branches: [main]
     paths:
