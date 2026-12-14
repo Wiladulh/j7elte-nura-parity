@@ -43,7 +43,7 @@ class SSHAuthorizedKeyTests(unittest.TestCase):
         self.assertEqual(path.read_text(encoding="utf-8").splitlines(), [other, KEY])
 
     def test_uses_home_directory_from_passwd(self):
-        self.passwd.write_text(f"user:x:{os.getuid()}:{os.getgid()}:User:/srv/nura-user:/bin/sh\\n", encoding="utf-8")
+        self.passwd.write_text(f"user:x:{os.getuid()}:{os.getgid()}:User:/srv/nura-user:/bin/sh\n", encoding="utf-8")
         path = MODULE.install_authorized_key(self.rootfs, "user", KEY)
         self.assertEqual(path, self.rootfs / "srv/nura-user/.ssh/authorized_keys")
         self.assertTrue(path.is_file())
