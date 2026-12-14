@@ -262,7 +262,8 @@ jobs:
           EXPORT_DIR: ${{ runner.temp }}/j7elte-headless-export
           EVIDENCE_DIR: ${{ runner.temp }}/j7elte-build-evidence
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
+          trap 'status=$?; printf "Provisioning failed at line %s (exit %s): %s\\n" "$LINENO" "$status" "$BASH_COMMAND" >&2; exit "$status"' ERR
           mkdir -p "$EVIDENCE_DIR"
           mountpoint="$RUNNER_TEMP/j7elte-rootfs-mount"
           keyfile_tmp="$RUNNER_TEMP/home-wifi.nmconnection"
