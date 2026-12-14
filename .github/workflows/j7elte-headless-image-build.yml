@@ -289,32 +289,35 @@ jobs:
           trap cleanup_mount EXIT
 
           sudo mount -t ext4 -o loop,rw "$rootfs_image" "$mountpoint"
+          rootfs_path() {
+            python3 scripts/resolve_rootfs_path.py "$mountpoint" "$1"
+          }
           python3 scripts/write_nm_keyfile.py "$keyfile_tmp"
           sudo install -D -o root -g root -m 600 "$keyfile_tmp" \
             "$mountpoint/etc/NetworkManager/system-connections/home-wifi.nmconnection"
 
-          apk_db="$mountpoint/lib/apk/db/installed"
+          apk_db="$(rootfs_path /lib/apk/db/installed)"
           for package in j7elte-cbd j7elte-ril firmware-samsung-j7elte; do
             if ! grep -Fqx "P:$package" "$apk_db"; then
               printf 'Required modem/firmware package is missing from rootfs: %s\n' "$package" >&2
               exit 1
             fi
           done
-          test -x "$mountpoint/usr/bin/j7elte-cbd"
-          test -x "$mountpoint/usr/bin/j7elte-ril"
-          modem_image="$mountpoint/lib/firmware/postmarketos/samsung-j7elte/modem.bin"
+          test -x "$(rootfs_path /usr/bin/j7elte-cbd)"
+          test -x "$(rootfs_path /usr/bin/j7elte-ril)"
+          modem_image="$(rootfs_path /lib/firmware/postmarketos/samsung-j7elte/modem.bin)"
           test -s "$modem_image"
           modem_toc="$(od -An -tx1 -N4 "$modem_image" | tr -d '[:space:]')"
           if [[ "$modem_toc" != "544f4300" ]]; then
             echo "Packaged modem.bin has an invalid Samsung TOC header" >&2
             exit 1
           fi
-          test -f "$mountpoint/etc/init.d/j7elte-cbd"
-          test -f "$mountpoint/etc/init.d/j7elte-ril"
+          test -f "$(rootfs_path /etc/init.d/j7elte-cbd)"
+          test -f "$(rootfs_path /etc/init.d/j7elte-ril)"
 
-          test -f "$mountpoint/etc/init.d/j7elte-usb-recovery"
+          test -f "$(rootfs_path /etc/init.d/j7elte-usb-recovery)"
           test -L "$mountpoint/etc/runlevels/default/j7elte-usb-recovery"
-          usb_profile="$mountpoint/etc/NetworkManager/system-connections/usb-recovery.nmconnection"
+          usb_profile="$(rootfs_path /etc/NetworkManager/system-connections/usb-recovery.nmconnection)"
           test -s "$usb_profile"
           test "$(sudo stat -c '%a:%u:%g' "$usb_profile")" = "600:0:0"
           grep -Fqx 'interface-name=rndis0' "$usb_profile"
