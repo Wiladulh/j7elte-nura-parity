@@ -2,32 +2,30 @@ name: J7ELTE firmware archive audit
 
 on:
   push:
-    branches: [feature/j7elte-headless-server]
+    branches: [main, "fix/**"]
     paths:
       - "j700f-firmware-blobs.tar.gz"
-      - "code/pmaports/device/archived/device-samsung-j7elte/APKBUILD"
-      - "code/pmaports/device/archived/device-samsung-j7elte/device-samsung-j7elte.post-install"
-      - "code/pmaports/device/archived/firmware-samsung-j7elte/files.sha512"
-      - "code/pmaports/device/archived/firmware-samsung-j7elte/APKBUILD"
-      - "code/pmaports/device/archived/j7elte-cbd/j7elte-cbd.initd"
-      - "code/pmaports/device/archived/linux-samsung-j7elte/config-samsung-j7elte.aarch64"
+      - "code/pmaports/device/archived/device-samsung-j7elte/**"
+      - "code/pmaports/device/archived/firmware-samsung-j7elte/**"
+      - "code/pmaports/device/archived/j7elte-cbd/**"
+      - "code/pmaports/device/archived/linux-samsung-j7elte/**"
       - "scripts/audit-j700f-firmware.sh"
       - "scripts/test-j7elte-firmware-package.sh"
       - "scripts/test-j7elte-headless-profile.sh"
+      - "docs/HEADLESS-SERVER.md"
       - ".github/workflows/j7elte-firmware-audit.yml"
   pull_request:
     branches: [main]
     paths:
       - "j700f-firmware-blobs.tar.gz"
-      - "code/pmaports/device/archived/device-samsung-j7elte/APKBUILD"
-      - "code/pmaports/device/archived/device-samsung-j7elte/device-samsung-j7elte.post-install"
-      - "code/pmaports/device/archived/firmware-samsung-j7elte/files.sha512"
-      - "code/pmaports/device/archived/firmware-samsung-j7elte/APKBUILD"
-      - "code/pmaports/device/archived/j7elte-cbd/j7elte-cbd.initd"
-      - "code/pmaports/device/archived/linux-samsung-j7elte/config-samsung-j7elte.aarch64"
+      - "code/pmaports/device/archived/device-samsung-j7elte/**"
+      - "code/pmaports/device/archived/firmware-samsung-j7elte/**"
+      - "code/pmaports/device/archived/j7elte-cbd/**"
+      - "code/pmaports/device/archived/linux-samsung-j7elte/**"
       - "scripts/audit-j700f-firmware.sh"
       - "scripts/test-j7elte-firmware-package.sh"
       - "scripts/test-j7elte-headless-profile.sh"
+      - "docs/HEADLESS-SERVER.md"
       - ".github/workflows/j7elte-firmware-audit.yml"
   workflow_dispatch:
 
