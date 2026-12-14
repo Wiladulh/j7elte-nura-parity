@@ -7,7 +7,9 @@ on:
       - ".github/workflows/j7elte-headless-image-build.yml"
       - ".github/workflows/j7elte-headless-package-build.yml"
       - "scripts/write_nm_keyfile.py"
+      - "scripts/install_ssh_authorized_key.py"
       - "tests/test_write_nm_keyfile.py"
+      - "tests/test_install_ssh_authorized_key.py"
       - "docs/HEADLESS-IMAGE-BUILD.md"
   workflow_dispatch:
 
@@ -24,8 +26,8 @@ jobs:
 
       - name: Test NetworkManager profile writer
         run: |
-          python3 -m py_compile scripts/write_nm_keyfile.py
-          python3 -m unittest discover -s tests -p 'test_write_nm_keyfile.py' -v
+          python3 -m py_compile scripts/write_nm_keyfile.py scripts/install_ssh_authorized_key.py
+          python3 -m unittest discover -s tests -p 'test_*key*.py' -v
 
   build-headless-image:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
@@ -303,11 +305,18 @@ jobs:
           test -f "$mountpoint/etc/init.d/j7elte-cbd"
           test -f "$mountpoint/etc/init.d/j7elte-ril"
 
+          printf '%s\n' "$J7ELTE_SSH_PUBLIC_KEY" | \
+            sudo python3 scripts/install_ssh_authorized_key.py "$mountpoint" user
           authorized_keys="$mountpoint/home/user/.ssh/authorized_keys"
           if [[ ! -s "$authorized_keys" ]] || ! grep -Fqx -- "$J7ELTE_SSH_PUBLIC_KEY" "$authorized_keys"; then
-            echo "The configured SSH public key was not installed into /home/user/.ssh/authorized_keys" >&2
+            echo "The configured SSH public key is missing after provisioning" >&2
             exit 1
           fi
+          test "$(sudo stat -c '%a' "$authorized_keys")" = "600"
+          ssh_owner="$(sudo stat -c '%u:%g' "$authorized_keys")"
+          passwd_owner="$(awk -F: '$1 == "user" { print $3 ":" $4 }' "$mountpoint/etc/passwd")"
+          test -n "$passwd_owner"
+          test "$ssh_owner" = "$passwd_owner"
           test -L "$mountpoint/etc/runlevels/default/networkmanager"
           test -L "$mountpoint/etc/runlevels/default/sshd"
           test -e "$mountpoint/etc/j7elte-cbd.disabled"
