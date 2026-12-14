@@ -33,8 +33,6 @@ jobs:
             https://gitlab.nura.eco/nura/pmaports.git \
             "$RUNNER_TEMP/pmaports"
           printf 'sha=%s\n' "$(git -C "$RUNNER_TEMP/pmaports" rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          mkdir -p "$RUNNER_TEMP/pmaports/device/archived"
-          cp -a code/pmaports/device/archived/. "$RUNNER_TEMP/pmaports/device/archived/"
 
       - name: Install official Nura pmbootstrap
         id: pmbootstrap
@@ -57,15 +55,20 @@ jobs:
           git -C "$PMB_APORTS" fetch --depth=1 origin +refs/heads/main:refs/remotes/origin/main
           git -C "$PMB_APORTS" show origin/main:channels.cfg >/dev/null
           set +o pipefail
-          yes '' | pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" init --shallow-initial-clone
+          {
+            printf '\\n\\nv26.06\\n'
+            yes ''
+          } | pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" init --shallow-initial-clone
           set -o pipefail
           pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config is_default_channel false
           pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config ccache_size 2G
+          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config ui none
+          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config service_manager openrc
+          mkdir -p "$PMB_APORTS/device/archived"
+          cp -a code/pmaports/device/archived/. "$PMB_APORTS/device/archived/"
           pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config device samsung-j7elte
           pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config user user
           pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config hostname j7elte-headless
-          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config ui none
-          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config service_manager openrc
           pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config timezone Asia/Jakarta
           pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config locale en_US.UTF-8
           pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config build_default_device_arch true
