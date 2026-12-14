@@ -92,7 +92,9 @@ jobs:
           git clone --depth 1 \
             https://gitlab.nura.eco/nura/pmbootstrap.git \
             "$RUNNER_TEMP/pmbootstrap-src"
-          printf 'sha=%s\n' "$(git -C "$RUNNER_TEMP/pmbootstrap-src" rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          pmbootstrap_commit="$(git -C "$RUNNER_TEMP/pmbootstrap-src" rev-parse HEAD)"
+          printf 'sha=%s\\n' "$pmbootstrap_commit" >> "$GITHUB_OUTPUT"
+          printf 'pmbootstrap_commit=%s\\n' "$pmbootstrap_commit" >> "$GITHUB_STEP_SUMMARY"
           python3 -m venv "$RUNNER_TEMP/pmbootstrap-venv"
           "$RUNNER_TEMP/pmbootstrap-venv/bin/python" -m pip install --upgrade pip
           "$RUNNER_TEMP/pmbootstrap-venv/bin/python" -m pip install "$RUNNER_TEMP/pmbootstrap-src"
@@ -315,16 +317,19 @@ jobs:
             echo "The target account has an unsafe or invalid home directory" >&2
             exit 1
           fi
-          printf '%s\\n' "$J7ELTE_SSH_PUBLIC_KEY" | sudo python3 scripts/install_ssh_authorized_key.py "$mountpoint" user >/dev/null
           authorized_keys="$mountpoint$account_home/.ssh/authorized_keys"
-          if [[ ! -f "$authorized_keys" ]]; then
-            echo "SSH authorized_keys was not created at the passwd-defined home path" >&2
+          if ! sudo test -s "$authorized_keys"; then
+            echo "pmbootstrap did not copy the configured SSH key into the image" >&2
             exit 1
           fi
-          if ! sudo test -s "$authorized_keys" || ! printf '%s\n' "$J7ELTE_SSH_PUBLIC_KEY" | sudo grep -Fqx --file=- "$authorized_keys"; then
-            echo "The configured SSH public key is missing after privileged verification" >&2
+          if ! printf '%s\\n' "$J7ELTE_SSH_PUBLIC_KEY" | sudo grep -Fqx --file=- "$authorized_keys"; then
+            echo "pmbootstrap authorized_keys does not contain the configured public key" >&2
             exit 1
           fi
+
+          # pmbootstrap copies the key during install; normalize ownership and
+          # StrictModes-compatible permissions for the target account.
+          printf '%s\\n' "$J7ELTE_SSH_PUBLIC_KEY" | sudo python3 scripts/install_ssh_authorized_key.py "$mountpoint" user >/dev/null
           test "$(sudo stat -c '%a' "$authorized_keys")" = "600"
           test "$(sudo stat -c '%a' "$(dirname "$authorized_keys")")" = "700"
           ssh_owner="$(sudo stat -c '%u:%g' "$authorized_keys")"
