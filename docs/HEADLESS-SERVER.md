@@ -83,22 +83,27 @@ five differ. The differing files are the three bcmdhd Wi-Fi firmware files
 NVRAM files (`nvram_net.txt`, `nvram_mfg.txt`). The Bluetooth HCD, camera
 firmware, and MFC firmware/setfiles match the J700M manifest.
 
-The five differing Wi-Fi/NVRAM blobs are J700F-specific. Their presence in
-the supplied archive does not prove RF calibration, board parameters, or
-regulatory-domain compatibility with an SM-J700M. The user has selected the
-J700F archive as the available Wi-Fi firmware source; Wi-Fi association,
-stability, and regulatory behavior still require testing on the actual
-SM-J700M. Do not describe this as verified hardware compatibility.
+The five differing Wi-Fi/NVRAM blobs are J700F-specific. The supplied
+archive's NVRAM metadata reports boardtype=0x0727, boardrev=0x1101,
+boardnum=22, boardflags=0x00404201 and ccode=GB for the network NVRAM
+(ccode=ALL for manufacturing NVRAM). These values are useful evidence, but
+they do not prove RF calibration, board-parameter, or regulatory-domain
+compatibility with an SM-J700M. The J700F archive is now the firmware
+package's pinned source because it is the only supplied source containing
+the required Wi-Fi blobs. Wi-Fi association, stability, transmit power and
+regulatory behavior still require testing on the actual SM-J700M. Do not
+describe this as verified hardware compatibility.
 
-The firmware APKBUILD now consumes the committed J700F archive
-directly from a pinned repository commit and verifies its SHA-512 before
-unpacking. Its package function installs the five J700F Wi-Fi/NVRAM blobs and
-the six blobs that match the J700M manifest. The original J700M extraction
-script and manifest remain in the repository as provenance/reference files;
-the stock J700M AP tar is not required by this package recipe. A CI staging
-test checks the source checksum and all 12 installed paths against the
-archive. This validates package file placement, not actual radio behavior. The CP loader and RIL are native userspace implementations in
-this repository, not proprietary RIL binaries. Cellular firmware loading is
+The firmware APKBUILD now downloads the committed J700F archive from a
+pinned repository commit and installs the 11 expected files into the paths
+used by the existing bcmdhd, Bluetooth, camera and MFC drivers. It no longer
+requires a separate J700M AP tar or a generated `firmware.tar.gz`. The
+package-staging test verifies the archive checksum and byte-for-byte copies
+of all 12 installed paths (the Bluetooth HCD is installed under two names).
+This test is not an Alpine package build and does not validate runtime
+hardware behavior. No external ROM or additional firmware source is used.
+The CP loader and RIL are native userspace implementations in this
+repository, not proprietary RIL binaries. Cellular firmware loading is
 optional for this headless profile because the CP loader is deliberately not
 started.
 
@@ -106,13 +111,11 @@ Therefore this profile change is not itself a flashable image. A complete
 image build still requires:
 1. A Linux build host with a compatible pmbootstrap installation.
 2. A compatible pmaports revision and the archived device/kernel packages.
-3. The firmware APKBUILD to be adapted to the already-committed J700F
-   archive, with deterministic extraction and checksum verification; do not
-   fetch or extract another stock AP tar.
+3. A successful firmware package build using the pinned J700F archive.
 4. A build and install configuration selecting OpenRC and no graphical UI.
 5. A locally provisioned NetworkManager keyfile and a secure SSH login path.
-6. A successful package build, rootfs image build, boot image build, and
-   validation of the generated artifacts.
+6. A successful rootfs image build, boot image build, artifact hash
+   verification, and recovery procedure.
 
 Do not flash an image until the build workflow records the exact source
 revisions, package versions, artifact hashes, and recovery procedure.
