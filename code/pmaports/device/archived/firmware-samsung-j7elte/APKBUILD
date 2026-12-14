@@ -1,44 +1,43 @@
-# Maintainer: ROM/Nura parity integration (SM-J700M / j7elte)
-# Blobs extracted from the stock Samsung ROM J700MUBU2BRC2 (AP tar).
-# Rebuild firmware.tar.gz with ./extract-firmware.sh <AP-tar.md5>.
+# Archived: unmaintained
+# Firmware source: user-supplied J700F LineageOS backup committed in this repository.
+# Six blobs match the J700M manifest; the three bcmdhd and two NVRAM blobs differ.
+# The J700F Wi-Fi/NVRAM variants are intentionally used for the requested Wi-Fi
+# bring-up, but their RF calibration/regulatory compatibility with SM-J700M
+# remains a hardware-test requirement.
 pkgname=firmware-samsung-j7elte
 pkgver=1
-pkgrel=1
-pkgdesc="Proprietary firmware for the Samsung Galaxy J7 (j7elte, Exynos 7580)"
+pkgrel=2
+pkgdesc="Firmware for Samsung Galaxy J7 (j7elte, Exynos 7580)"
 url="https://opensource.samsung.com"
 arch="aarch64"
 license="proprietary"
 options="!check !archcheck !spdx !strip !tracedeps pmb:cross-native"
-source="firmware.tar.gz"
+source="j700f-firmware-blobs.tar.gz::https://raw.githubusercontent.com/Wiladulh/j7elte-nura-parity/a960637e2d3ae4607c951740bada653a5d2739bc/j700f-firmware-blobs.tar.gz"
 builddir="$srcdir"
 
 package() {
 	local _fw="$pkgdir/lib/firmware"
 	local _wifidir="$_fw/postmarketos/samsung-j7elte"
 
-	# Wi-Fi: Broadcom bcmdhd opens these by absolute path
-	# (CONFIG_BCMDHD_FW_PATH / CONFIG_BCMDHD_NVRAM_PATH in linux-samsung-j7elte).
-	install -Dm644 "$srcdir"/bcmdhd_sta.bin   "$_wifidir/bcmdhd_sta.bin"
-	install -Dm644 "$srcdir"/bcmdhd_apsta.bin "$_wifidir/bcmdhd_apsta.bin"
-	install -Dm644 "$srcdir"/bcmdhd_mfg.bin   "$_wifidir/bcmdhd_mfg.bin"
-	install -Dm644 "$srcdir"/nvram_net.txt    "$_wifidir/nvram_net.txt"
-	install -Dm644 "$srcdir"/nvram_mfg.txt    "$_wifidir/nvram_mfg.txt"
+	# Wi-Fi: Broadcom bcmdhd opens these by absolute path.
+	install -Dm644 "$srcdir/wifi/bcmdhd_sta.bin" "$_wifidir/bcmdhd_sta.bin"
+	install -Dm644 "$srcdir/wifi/bcmdhd_apsta.bin" "$_wifidir/bcmdhd_apsta.bin"
+	install -Dm644 "$srcdir/wifi/bcmdhd_mfg.bin" "$_wifidir/bcmdhd_mfg.bin"
+	install -Dm644 "$srcdir/wifi/nvram_net.txt" "$_wifidir/nvram_net.txt"
+	install -Dm644 "$srcdir/wifi/nvram_mfg.txt" "$_wifidir/nvram_mfg.txt"
 
-	# Bluetooth: BCM43438 patch RAM, consumed by BlueZ hciattach bcm43xx
-	# (scans /lib/firmware for <ReadLocalName>*.hcd). After a power cycle the
-	# controller reports the local name "BCM43430A1", so the file must be
-	# installed under that name; the ROM filename is kept for reference.
-	install -Dm644 "$srcdir"/bcm43438A1_V0051.0230.hcd "$_wifidir/BCM43430A1.hcd"
-	install -Dm644 "$srcdir"/bcm43438A1_V0051.0230.hcd "$_wifidir/bcm43438A1_V0051.0230.hcd"
+	# Bluetooth: BCM43438 patch RAM, consumed by BlueZ hciattach bcm43xx.
+	install -Dm644 "$srcdir/vendor_fw/firmware/bcm43438A1_V0051.0230.hcd" "$_wifidir/BCM43430A1.hcd"
+	install -Dm644 "$srcdir/vendor_fw/firmware/bcm43438A1_V0051.0230.hcd" "$_wifidir/bcm43438A1_V0051.0230.hcd"
 
 	# Camera (FIMC-IS) and video codec (MFC): request_firmware() names resolve
 	# to /lib/firmware/<name>.
 	local f
 	for f in fimc_is_fw2_3l2.bin setfile_3l2.bin setfile_5e3.bin fimc_is_fd.bin mfc_fw.bin; do
-		install -Dm644 "$srcdir/$f" "$_fw/$f"
+		install -Dm644 "$srcdir/vendor_fw/firmware/$f" "$_fw/$f"
 	done
 }
 
 sha512sums="
-369340c6bcf8171adb559adc3b61d8605bbd0bce5010d9aae56a0ea49415b880ba63643d52c198f6a857617e67aaea41efe0858ed184b026c6313fa67da09b1b  firmware.tar.gz
+06e67cb09474efbc7e15470bdabaf6e8d371f9f1bfde82250297c84acc0575d2eddc7270ef9d7f6017c07a63f177a6a80b0eb17a574b5de6c0f8e5da53f69f9f  j700f-firmware-blobs.tar.gz
 "
