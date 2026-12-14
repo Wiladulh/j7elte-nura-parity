@@ -39,273 +39,26 @@ jobs:
             echo "image_validation=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-
           git diff --name-only "$BASE_SHA" "$HEAD_SHA" > "$RUNNER_TEMP/changed-files.txt"
-          if grep -qE '^code/pmaports/device/archived/' "$RUNNER_TEMP/changed-files.txt"; then
+          if grep -q '^code/pmaports/device/archived/' "$RUNNER_TEMP/changed-files.txt"; then
             package_build=true
-          elif grep -qx '.github/workflows/j7elte-headless-package-build.yml' "$RUNNER_TEMP/changed-files.txt" \
-            && ! grep -qE '^(\.github/workflows/j7elte-headless-image-build\.yml|scripts/write_nm_keyfile\.py|tests/test_write_nm_keyfile\.py|docs/HEADLESS-IMAGE-BUILD\.md)
-    timeout-minutes: 360
-    steps:
-      - name: Check out project
-        uses: actions/checkout@v6
-
-      - name: Install pmbootstrap host requirements
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            git python3 python3-venv python3-pip \
-            kpartx dosfstools e2fsprogs qemu-user-static binfmt-support
-
-      - name: Fetch Nura stable pmaports
-        id: pmaports
-        run: |
-          git clone --depth 1 --branch v26.06 \
-            https://gitlab.nura.eco/nura/pmaports.git \
-            "$RUNNER_TEMP/pmaports"
-          printf 'sha=%s\n' "$(git -C "$RUNNER_TEMP/pmaports" rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-
-      - name: Install official Nura pmbootstrap
-        id: pmbootstrap
-        run: |
-          git clone --depth 1 \
-            https://gitlab.nura.eco/nura/pmbootstrap.git \
-            "$RUNNER_TEMP/pmbootstrap-src"
-          printf 'sha=%s\n' "$(git -C "$RUNNER_TEMP/pmbootstrap-src" rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          python3 -m venv "$RUNNER_TEMP/pmbootstrap-venv"
-          "$RUNNER_TEMP/pmbootstrap-venv/bin/python" -m pip install --upgrade pip
-          "$RUNNER_TEMP/pmbootstrap-venv/bin/python" -m pip install "$RUNNER_TEMP/pmbootstrap-src"
-          echo "$RUNNER_TEMP/pmbootstrap-venv/bin" >> "$GITHUB_PATH"
-
-      - name: Configure pmbootstrap for the J7ELTE package build
-        env:
-          PMB_WORK: ${{ runner.temp }}/j7elte-pmbootstrap-work
-          PMB_APORTS: ${{ runner.temp }}/pmaports
-        run: |
-          mkdir -p "$PMB_WORK/cache_ccache_x86_64"
-          git -C "$PMB_APORTS" fetch --depth=1 origin +refs/heads/main:refs/remotes/origin/main
-          git -C "$PMB_APORTS" show origin/main:channels.cfg >/dev/null
-          set +o pipefail
-          {
-            printf '\n\nv26.06\n'
-            yes ''
-          } | pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" init --shallow-initial-clone
-          set -o pipefail
-          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config is_default_channel false
-          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config ccache_size 2G
-          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config ui none
-          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config service_manager openrc
-          mkdir -p "$PMB_APORTS/device/archived"
-          cp -a code/pmaports/device/archived/. "$PMB_APORTS/device/archived/"
-          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config device samsung-j7elte
-          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config user user
-          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config hostname j7elte-headless
-          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config timezone Asia/Jakarta
-          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config locale en_US.UTF-8
-          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config build_default_device_arch true
-          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config build_pkgs_on_install true
-          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config jobs 4
-          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" status
-
-      - name: Cache pmbootstrap kernel compiler output
-        uses: Wiladulh/github-actions-library/actions/ccache@v1
-        with:
-          cache-directory: ${{ runner.temp }}/j7elte-pmbootstrap-work/cache_ccache_x86_64
-          cache-key: ubuntu-24.04-x86_64-nura-v26.06-pmaports-${{ steps.pmaports.outputs.sha }}-pmbootstrap-${{ steps.pmbootstrap.outputs.sha }}-kernel-${{ hashFiles('code/pmaports/device/archived/linux-samsung-j7elte/**', 'code/pmaports/device/archived/device-samsung-j7elte/**') }}
-          cache-version: '1'
-
-      - name: Build the device package and all dependencies
-        env:
-          PMB_WORK: ${{ runner.temp }}/j7elte-pmbootstrap-work
-          PMB_APORTS: ${{ runner.temp }}/pmaports
-        run: |
-          sudo chmod -R a+rwX "$PMB_WORK/cache_ccache_x86_64"
-          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" build --arch aarch64 device-samsung-j7elte
-
-      - name: Collect package build evidence
-        if: always()
-        env:
-          PMB_WORK: ${{ runner.temp }}/j7elte-pmbootstrap-work
-          PMB_APORTS: ${{ runner.temp }}/pmaports
-          PMB_SRC: ${{ runner.temp }}/pmbootstrap-src
-        run: |
-          mkdir -p "$RUNNER_TEMP/j7elte-build-evidence/packages"
-          mkdir -p "$RUNNER_TEMP/j7elte-build-evidence/apkbuilds"
-          find "$PMB_APORTS/device/archived" -mindepth 2 -maxdepth 2 -type f -name APKBUILD \
-            -exec cp --parents '{}' "$RUNNER_TEMP/j7elte-build-evidence/apkbuilds/" \;
-          if [ -f "$PMB_WORK/log.txt" ]; then
-            cp "$PMB_WORK/log.txt" "$RUNNER_TEMP/j7elte-build-evidence/pmbootstrap.log"
-          else
-            printf 'pmbootstrap log not found at %s/log.txt\\n' "$PMB_WORK" > "$RUNNER_TEMP/j7elte-build-evidence/log-missing.txt"
-          fi
-          if [ -d "$PMB_WORK/packages" ]; then
-            find "$PMB_WORK/packages" -type f -name '*.apk' \
-              -exec cp --parents '{}' "$RUNNER_TEMP/j7elte-build-evidence/packages/" \;
-          fi
-          {
-            printf 'project_commit=%s\n' "$GITHUB_SHA"
-            printf 'pmaports_branch=v26.06\n'
-            printf 'pmaports_commit=%s\n' "$(git -C "$PMB_APORTS" rev-parse HEAD)"
-            printf 'pmbootstrap_commit=%s\n' "$(git -C "$PMB_SRC" rev-parse HEAD)"
-            printf 'device=samsung-j7elte\n'
-            printf 'architecture=aarch64\n'
-            printf 'ui=none\n'
-            printf 'service_manager=openrc\n'
-          } > "$RUNNER_TEMP/j7elte-build-evidence/build-info.txt"
-          find "$RUNNER_TEMP/j7elte-build-evidence" -maxdepth 5 -type f -printf '%p %s bytes\n'
-
-      - name: Upload package build evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: j7elte-package-build-${{ github.run_id }}
-          path: ${{ runner.temp }}/j7elte-build-evidence/
-          if-no-files-found: warn
-          retention-days: 14
-
-      - name: Shut down pmbootstrap
-        if: always()
-        env:
-          PMB_WORK: ${{ runner.temp }}/j7elte-pmbootstrap-work
-          PMB_APORTS: ${{ runner.temp }}/pmaports
-        run: pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" shutdown || true
- "$RUNNER_TEMP/changed-files.txt"; then
+          elif grep -Fqx '.github/workflows/j7elte-headless-package-build.yml' "$RUNNER_TEMP/changed-files.txt" \
+            && ! grep -Fqx '.github/workflows/j7elte-headless-image-build.yml' "$RUNNER_TEMP/changed-files.txt" \
+            && ! grep -Fqx 'scripts/write_nm_keyfile.py' "$RUNNER_TEMP/changed-files.txt" \
+            && ! grep -Fqx 'tests/test_write_nm_keyfile.py' "$RUNNER_TEMP/changed-files.txt" \
+            && ! grep -Fqx 'docs/HEADLESS-IMAGE-BUILD.md' "$RUNNER_TEMP/changed-files.txt"; then
             package_build=true
           else
             package_build=false
           fi
-
-          if grep -qE '^(\.github/workflows/j7elte-headless-image-build\.yml|scripts/write_nm_keyfile\.py|tests/test_write_nm_keyfile\.py|docs/HEADLESS-IMAGE-BUILD\.md)
-    timeout-minutes: 360
-    steps:
-      - name: Check out project
-        uses: actions/checkout@v6
-
-      - name: Install pmbootstrap host requirements
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            git python3 python3-venv python3-pip \
-            kpartx dosfstools e2fsprogs qemu-user-static binfmt-support
-
-      - name: Fetch Nura stable pmaports
-        id: pmaports
-        run: |
-          git clone --depth 1 --branch v26.06 \
-            https://gitlab.nura.eco/nura/pmaports.git \
-            "$RUNNER_TEMP/pmaports"
-          printf 'sha=%s\n' "$(git -C "$RUNNER_TEMP/pmaports" rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-
-      - name: Install official Nura pmbootstrap
-        id: pmbootstrap
-        run: |
-          git clone --depth 1 \
-            https://gitlab.nura.eco/nura/pmbootstrap.git \
-            "$RUNNER_TEMP/pmbootstrap-src"
-          printf 'sha=%s\n' "$(git -C "$RUNNER_TEMP/pmbootstrap-src" rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          python3 -m venv "$RUNNER_TEMP/pmbootstrap-venv"
-          "$RUNNER_TEMP/pmbootstrap-venv/bin/python" -m pip install --upgrade pip
-          "$RUNNER_TEMP/pmbootstrap-venv/bin/python" -m pip install "$RUNNER_TEMP/pmbootstrap-src"
-          echo "$RUNNER_TEMP/pmbootstrap-venv/bin" >> "$GITHUB_PATH"
-
-      - name: Configure pmbootstrap for the J7ELTE package build
-        env:
-          PMB_WORK: ${{ runner.temp }}/j7elte-pmbootstrap-work
-          PMB_APORTS: ${{ runner.temp }}/pmaports
-        run: |
-          mkdir -p "$PMB_WORK/cache_ccache_x86_64"
-          git -C "$PMB_APORTS" fetch --depth=1 origin +refs/heads/main:refs/remotes/origin/main
-          git -C "$PMB_APORTS" show origin/main:channels.cfg >/dev/null
-          set +o pipefail
-          {
-            printf '\n\nv26.06\n'
-            yes ''
-          } | pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" init --shallow-initial-clone
-          set -o pipefail
-          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config is_default_channel false
-          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config ccache_size 2G
-          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config ui none
-          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config service_manager openrc
-          mkdir -p "$PMB_APORTS/device/archived"
-          cp -a code/pmaports/device/archived/. "$PMB_APORTS/device/archived/"
-          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config device samsung-j7elte
-          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config user user
-          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config hostname j7elte-headless
-          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config timezone Asia/Jakarta
-          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config locale en_US.UTF-8
-          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config build_default_device_arch true
-          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config build_pkgs_on_install true
-          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config jobs 4
-          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" status
-
-      - name: Cache pmbootstrap kernel compiler output
-        uses: Wiladulh/github-actions-library/actions/ccache@v1
-        with:
-          cache-directory: ${{ runner.temp }}/j7elte-pmbootstrap-work/cache_ccache_x86_64
-          cache-key: ubuntu-24.04-x86_64-nura-v26.06-pmaports-${{ steps.pmaports.outputs.sha }}-pmbootstrap-${{ steps.pmbootstrap.outputs.sha }}-kernel-${{ hashFiles('code/pmaports/device/archived/linux-samsung-j7elte/**', 'code/pmaports/device/archived/device-samsung-j7elte/**') }}
-          cache-version: '1'
-
-      - name: Build the device package and all dependencies
-        env:
-          PMB_WORK: ${{ runner.temp }}/j7elte-pmbootstrap-work
-          PMB_APORTS: ${{ runner.temp }}/pmaports
-        run: |
-          sudo chmod -R a+rwX "$PMB_WORK/cache_ccache_x86_64"
-          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" build --arch aarch64 device-samsung-j7elte
-
-      - name: Collect package build evidence
-        if: always()
-        env:
-          PMB_WORK: ${{ runner.temp }}/j7elte-pmbootstrap-work
-          PMB_APORTS: ${{ runner.temp }}/pmaports
-          PMB_SRC: ${{ runner.temp }}/pmbootstrap-src
-        run: |
-          mkdir -p "$RUNNER_TEMP/j7elte-build-evidence/packages"
-          mkdir -p "$RUNNER_TEMP/j7elte-build-evidence/apkbuilds"
-          find "$PMB_APORTS/device/archived" -mindepth 2 -maxdepth 2 -type f -name APKBUILD \
-            -exec cp --parents '{}' "$RUNNER_TEMP/j7elte-build-evidence/apkbuilds/" \;
-          if [ -f "$PMB_WORK/log.txt" ]; then
-            cp "$PMB_WORK/log.txt" "$RUNNER_TEMP/j7elte-build-evidence/pmbootstrap.log"
-          else
-            printf 'pmbootstrap log not found at %s/log.txt\\n' "$PMB_WORK" > "$RUNNER_TEMP/j7elte-build-evidence/log-missing.txt"
-          fi
-          if [ -d "$PMB_WORK/packages" ]; then
-            find "$PMB_WORK/packages" -type f -name '*.apk' \
-              -exec cp --parents '{}' "$RUNNER_TEMP/j7elte-build-evidence/packages/" \;
-          fi
-          {
-            printf 'project_commit=%s\n' "$GITHUB_SHA"
-            printf 'pmaports_branch=v26.06\n'
-            printf 'pmaports_commit=%s\n' "$(git -C "$PMB_APORTS" rev-parse HEAD)"
-            printf 'pmbootstrap_commit=%s\n' "$(git -C "$PMB_SRC" rev-parse HEAD)"
-            printf 'device=samsung-j7elte\n'
-            printf 'architecture=aarch64\n'
-            printf 'ui=none\n'
-            printf 'service_manager=openrc\n'
-          } > "$RUNNER_TEMP/j7elte-build-evidence/build-info.txt"
-          find "$RUNNER_TEMP/j7elte-build-evidence" -maxdepth 5 -type f -printf '%p %s bytes\n'
-
-      - name: Upload package build evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: j7elte-package-build-${{ github.run_id }}
-          path: ${{ runner.temp }}/j7elte-build-evidence/
-          if-no-files-found: warn
-          retention-days: 14
-
-      - name: Shut down pmbootstrap
-        if: always()
-        env:
-          PMB_WORK: ${{ runner.temp }}/j7elte-pmbootstrap-work
-          PMB_APORTS: ${{ runner.temp }}/pmaports
-        run: pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" shutdown || true
- "$RUNNER_TEMP/changed-files.txt"; then
+          if grep -Fqx '.github/workflows/j7elte-headless-image-build.yml' "$RUNNER_TEMP/changed-files.txt" \
+            || grep -Fqx 'scripts/write_nm_keyfile.py' "$RUNNER_TEMP/changed-files.txt" \
+            || grep -Fqx 'tests/test_write_nm_keyfile.py' "$RUNNER_TEMP/changed-files.txt" \
+            || grep -Fqx 'docs/HEADLESS-IMAGE-BUILD.md' "$RUNNER_TEMP/changed-files.txt"; then
             image_validation=true
           else
             image_validation=false
           fi
-
           printf 'package_build=%s\n' "$package_build" >> "$GITHUB_OUTPUT"
           printf 'image_validation=%s\n' "$image_validation" >> "$GITHUB_OUTPUT"
 
@@ -325,7 +78,7 @@ jobs:
   build-packages:
     needs: detect-changes
     if: needs.detect-changes.outputs.package_build == 'true'
-    runs-on: ubuntu-24.04
+
     timeout-minutes: 360
     steps:
       - name: Check out project
