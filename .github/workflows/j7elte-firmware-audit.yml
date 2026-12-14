@@ -7,6 +7,8 @@ on:
       - "j700f-firmware-blobs.tar.gz"
       - "code/pmaports/device/archived/firmware-samsung-j7elte/files.sha512"
       - "scripts/audit-j700f-firmware.sh"
+      - "scripts/test-j7elte-firmware-package.sh"
+      - "code/pmaports/device/archived/firmware-samsung-j7elte/APKBUILD"
       - ".github/workflows/j7elte-firmware-audit.yml"
   pull_request:
     branches: [main]
@@ -29,4 +31,6 @@ jobs:
         uses: actions/checkout@v6
 
       - name: Audit J700F blobs against the existing J700M manifest
-        run: bash scripts/audit-j700f-firmware.sh
+        run: |
+          bash scripts/audit-j700f-firmware.sh
+          bash scripts/test-j7elte-firmware-package.sh
