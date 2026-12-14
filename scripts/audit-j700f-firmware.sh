@@ -11,24 +11,65 @@ command -v tar >/dev/null
 command -v sha512sum >/dev/null
 command -v find >/dev/null
 command -v awk >/dev/null
+command -v python3 >/dev/null
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/extracted"
 
 printf 'ARCHIVE_SHA512\t%s\n' "$(sha512sum "$archive" | awk '{print $1}')"
-tar -tzf "$archive" > "$tmp/archive.list"
-awk '
-  /^\// { bad=1 }
-  {
-    count=split($0, part, "/")
-    for (i=1; i<=count; i++) if (part[i] == "..") bad=1
-  }
-  END { exit bad }
-' "$tmp/archive.list" || {
-  printf 'ERROR: archive contains an absolute or parent-traversal path\n' >&2
-  exit 2
+python3 - "$archive" <<'PY'
+import sys
+import tarfile
+from pathlib import PurePosixPath
+
+expected_files = {
+    "wifi/bcmdhd_apsta.bin",
+    "wifi/bcmdhd_mfg.bin",
+    "wifi/bcmdhd_sta.bin",
+    "wifi/nvram_mfg.txt",
+    "wifi/nvram_net.txt",
+    "vendor_fw/firmware/bcm43438A1_V0051.0230.hcd",
+    "vendor_fw/firmware/fimc_is_fd.bin",
+    "vendor_fw/firmware/fimc_is_fw2_3l2.bin",
+    "vendor_fw/firmware/mfc_fw.bin",
+    "vendor_fw/firmware/setfile_3l2.bin",
+    "vendor_fw/firmware/setfile_5e3.bin",
 }
+expected_dirs = {"wifi", "vendor_fw", "vendor_fw/firmware"}
+seen = set()
+total_size = 0
+
+try:
+    with tarfile.open(sys.argv[1], "r:gz") as archive:
+        for member in archive.getmembers():
+            name = member.name.rstrip("/")
+            path = PurePosixPath(name)
+            if not name or path.is_absolute() or ".." in path.parts or "\\" in name:
+                raise ValueError(f"unsafe archive path: {member.name!r}")
+            if member.isdir():
+                if name not in expected_dirs:
+                    raise ValueError(f"unexpected directory: {member.name!r}")
+                continue
+            if not member.isfile():
+                raise ValueError(f"non-regular archive member: {member.name!r}")
+            if name not in expected_files:
+                raise ValueError(f"unexpected file: {member.name!r}")
+            if name in seen:
+                raise ValueError(f"duplicate archive file: {member.name!r}")
+            seen.add(name)
+            total_size += member.size
+            if total_size > 64 * 1024 * 1024:
+                raise ValueError("uncompressed firmware payload exceeds 64 MiB")
+except (OSError, tarfile.TarError, ValueError) as exc:
+    print(f"ERROR: unsafe or invalid firmware archive: {exc}", file=sys.stderr)
+    raise SystemExit(2)
+
+missing = expected_files - seen
+if missing:
+    print("ERROR: firmware archive is missing: " + ", ".join(sorted(missing)), file=sys.stderr)
+    raise SystemExit(2)
+PY
 
 tar -xzf "$archive" -C "$tmp/extracted" --no-same-owner --no-same-permissions
 
