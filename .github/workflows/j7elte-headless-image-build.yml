@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/j7elte-headless-image-build.yml"
+      - ".github/workflows/j7elte-headless-package-build.yml"
       - "scripts/write_nm_keyfile.py"
       - "tests/test_write_nm_keyfile.py"
       - "docs/HEADLESS-IMAGE-BUILD.md"
@@ -142,6 +143,51 @@ jobs:
           sudo chmod -R a+rwX "$PMB_WORK/cache_ccache_x86_64"
           pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" build --arch aarch64 device-samsung-j7elte
 
+      - name: Archive all 13 locally built packages (encrypted)
+        env:
+          PMB_WORK: ${{ runner.temp }}/j7elte-pmbootstrap-work
+          EVIDENCE_DIR: ${{ runner.temp }}/j7elte-build-evidence
+        run: |
+          set -euo pipefail
+          source_dir="$PMB_WORK/packages/v26.06/aarch64"
+          archive_dir="$RUNNER_TEMP/j7elte-package-archive"
+          mkdir -p "$archive_dir" "$EVIDENCE_DIR"
+          expected_packages=(
+            device-samsung-j7elte
+            firmware-samsung-j7elte
+            j7elte-audio-jack
+            j7elte-audio-ucm
+            j7elte-bt
+            j7elte-cam
+            j7elte-cbd
+            j7elte-gpsd
+            j7elte-power
+            j7elte-ril
+            j7elte-sensors
+            j7elte-wifi
+            linux-samsung-j7elte
+          )
+          for package in "${expected_packages[@]}"; do
+            mapfile -t matches < <(find "$source_dir" -maxdepth 1 -type f -name "$package-*.apk" -print)
+            if [[ "${#matches[@]}" -ne 1 ]]; then
+              printf 'Expected exactly one APK for %s; found %s\n' "$package" "${#matches[@]}" >&2
+              exit 1
+            fi
+            cp -- "${matches[0]}" "$archive_dir/"
+          done
+          test "$(find "$archive_dir" -maxdepth 1 -type f -name '*.apk' | wc -l)" -eq 13
+          (
+            cd "$archive_dir"
+            sha256sum ./*.apk > SHA256SUMS
+            printf '%s\n' "${expected_packages[@]}" > PACKAGE-NAMES.txt
+          )
+          tar --sparse -czf - -C "$archive_dir" . | \
+            age -R "$HOME/.ssh/j7elte.pub" -o "$EVIDENCE_DIR/j7elte-packages-aarch64.tar.gz.age"
+          sha256sum "$EVIDENCE_DIR/j7elte-packages-aarch64.tar.gz.age" > \
+            "$EVIDENCE_DIR/j7elte-packages-aarch64.tar.gz.age.sha256"
+          printf 'Encrypted package archive contains exactly 13 APKs.\n'
+          find "$archive_dir" -maxdepth 1 -type f -printf '%f %s bytes\n' | sort
+
       - name: Install the split headless system image
         env:
           PMB_WORK: ${{ runner.temp }}/j7elte-pmbootstrap-work
@@ -210,6 +256,18 @@ jobs:
           sudo install -D -o root -g root -m 600 "$keyfile_tmp" \
             "$mountpoint/etc/NetworkManager/system-connections/home-wifi.nmconnection"
 
+          apk_db="$mountpoint/lib/apk/db/installed"
+          for package in j7elte-cbd j7elte-ril firmware-samsung-j7elte; do
+            if ! grep -Fqx "P:$package" "$apk_db"; then
+              printf 'Required modem/firmware package is missing from rootfs: %s\n' "$package" >&2
+              exit 1
+            fi
+          done
+          test -x "$mountpoint/usr/bin/j7elte-cbd"
+          test -x "$mountpoint/usr/bin/j7elte-ril"
+          test -f "$mountpoint/etc/init.d/j7elte-cbd"
+          test -f "$mountpoint/etc/init.d/j7elte-ril"
+
           authorized_keys="$mountpoint/home/user/.ssh/authorized_keys"
           if [[ ! -s "$authorized_keys" ]] || ! grep -Fqx -- "$J7ELTE_SSH_PUBLIC_KEY" "$authorized_keys"; then
             echo "The configured SSH public key was not installed into /home/user/.ssh/authorized_keys" >&2
@@ -238,6 +296,7 @@ jobs:
             printf 'service_manager=openrc\n'
             printf 'networkmanager_profile=installed\n'
             printf 'ssh_authorized_key=installed\n'
+            printf 'modem_packages_installed=j7elte-cbd,j7elte-ril\n'
             printf 'modem_autostart=disabled\n'
             printf 'rootfs_image=%s\n' "$rootfs_image"
           } > "$EXPORT_DIR/build-info.txt"
