@@ -15,7 +15,7 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/extracted"
 
-tar -tzf "$archive" > "$tmp/archive.list"
+printf 'Archive SHA512: %s\\n' "$(sha512sum "$archive" | awk '{print $1}')"\ntar -tzf "$archive" > "$tmp/archive.list"
 awk '
   /^\// { bad=1 }
   {
