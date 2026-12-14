@@ -54,7 +54,7 @@ jobs:
           PMB_APORTS: ${{ runner.temp }}/pmaports
         run: |
           mkdir -p "$PMB_WORK/cache_ccache_x86_64"
-          git -C "$PMB_APORTS" fetch --depth=1 origin main
+          git -C "$PMB_APORTS" fetch --depth=1 origin +refs/heads/main:refs/remotes/origin/main
           git -C "$PMB_APORTS" show origin/main:channels.cfg >/dev/null
           set +o pipefail
           yes '' | pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" init --shallow-initial-clone
