@@ -1,0 +1,27 @@
+name: J7ELTE source checksum diagnostics
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/j7elte-source-checksums.yml"
+      - "code/pmaports/device/archived/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-checksums:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v6
+
+      - name: Calculate source SHA-512 values
+        shell: bash
+        run: |
+          set -euo pipefail
+          find code/pmaports/device/archived -type f \\( -name '*.c' -o -name '*.h' -o -name '*.conf' -o -name '*.initd' -o -name '*.service' \\) -print0 |
+            sort -z |
+            xargs -0 -r sha512sum
