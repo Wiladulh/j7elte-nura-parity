@@ -8,6 +8,7 @@ on:
       - "code/pmaports/device/archived/firmware-samsung-j7elte/files.sha512"
       - "scripts/audit-j700f-firmware.sh"
       - "scripts/test-j7elte-firmware-package.sh"
+      - "scripts/test-j7elte-headless-profile.sh"
       - "code/pmaports/device/archived/firmware-samsung-j7elte/APKBUILD"
       - ".github/workflows/j7elte-firmware-audit.yml"
   pull_request:
@@ -36,3 +37,4 @@ jobs:
         run: |
           bash scripts/audit-j700f-firmware.sh
           bash scripts/test-j7elte-firmware-package.sh
+          bash scripts/test-j7elte-headless-profile.sh
