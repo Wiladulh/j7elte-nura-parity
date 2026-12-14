@@ -99,10 +99,14 @@ jobs:
           PMB_SRC: ${{ runner.temp }}/pmbootstrap-src
         run: |
           mkdir -p "$RUNNER_TEMP/j7elte-build-evidence/packages"
-          find "$PMB_WORK" -type f -name '*.apk' -path '*/packages/*' \
-            -exec cp --parents '{}' "$RUNNER_TEMP/j7elte-build-evidence/packages/" \;
           if [ -f "$PMB_WORK/log.txt" ]; then
             cp "$PMB_WORK/log.txt" "$RUNNER_TEMP/j7elte-build-evidence/pmbootstrap.log"
+          else
+            printf 'pmbootstrap log not found at %s/log.txt\\n' "$PMB_WORK" > "$RUNNER_TEMP/j7elte-build-evidence/log-missing.txt"
+          fi
+          if [ -d "$PMB_WORK/packages" ]; then
+            find "$PMB_WORK/packages" -type f -name '*.apk' \
+              -exec cp --parents '{}' "$RUNNER_TEMP/j7elte-build-evidence/packages/" \;
           fi
           {
             printf 'project_commit=%s\n' "$GITHUB_SHA"
