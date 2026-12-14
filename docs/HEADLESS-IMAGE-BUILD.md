@@ -56,10 +56,13 @@ rootfs; protect the decrypted image accordingly. The separate package archive
 is encrypted because the firmware APK contains proprietary blobs.
 
 The rootfs validation explicitly checks that `j7elte-cbd`, `j7elte-ril`,
-and `firmware-samsung-j7elte` are installed. Their OpenRC services remain
-disabled at boot: modem bring-up is a manual test, not an automatic boot
-dependency. The CP loader first looks for the device's RADIO partition; the
-firmware APK does not currently install a standalone `modem.bin` fallback.
+and `firmware-samsung-j7elte` are installed. The firmware APK includes the
+standalone J700F `modem.bin` fallback under
+`/lib/firmware/postmarketos/samsung-j7elte/modem.bin`; packaging checks its
+Samsung TOC header and the image validation checks the installed copy. The CP
+loader's RADIO-partition preference and fallback behavior still require
+hardware validation. The OpenRC services remain disabled at boot: modem
+bring-up is a manual test, not an automatic boot dependency.
 
 ## Scope and limitations
 
