@@ -305,18 +305,31 @@ jobs:
           test -f "$mountpoint/etc/init.d/j7elte-cbd"
           test -f "$mountpoint/etc/init.d/j7elte-ril"
 
-          printf '%s\n' "$J7ELTE_SSH_PUBLIC_KEY" | \
-            sudo python3 scripts/install_ssh_authorized_key.py "$mountpoint" user
-          authorized_keys="$mountpoint/home/user/.ssh/authorized_keys"
-          if [[ ! -s "$authorized_keys" ]] || ! grep -Fqx -- "$J7ELTE_SSH_PUBLIC_KEY" "$authorized_keys"; then
-            echo "The configured SSH public key is missing after provisioning" >&2
+          if [[ -f "$mountpoint/etc/fstab" ]] && awk '$0 !~ /^[[:space:]]*#/ && NF >= 2 && $2 == "/home" { found=1 } END { exit !found }' "$mountpoint/etc/fstab"; then
+            echo "The rootfs declares a separate /home mount; refusing to provision SSH keys into an unmounted home filesystem" >&2
+            exit 1
+          fi
+
+          authorized_keys="$(printf '%s\\n' "$J7ELTE_SSH_PUBLIC_KEY" | sudo python3 scripts/install_ssh_authorized_key.py "$mountpoint" user)"
+          if [[ -z "$authorized_keys" || ! -f "$authorized_keys" ]]; then
+            echo "SSH authorized_keys path was not returned or does not exist" >&2
+            exit 1
+          fi
+          if ! sudo test -s "$authorized_keys" || ! printf '%s\\n' "$J7ELTE_SSH_PUBLIC_KEY" | sudo grep -Fqx --file=- "$authorized_keys"; then
+            echo "The configured SSH public key is missing after privileged verification" >&2
             exit 1
           fi
           test "$(sudo stat -c '%a' "$authorized_keys")" = "600"
+          test "$(sudo stat -c '%a' "$(dirname "$authorized_keys")")" = "700"
           ssh_owner="$(sudo stat -c '%u:%g' "$authorized_keys")"
+          ssh_home="${authorized_keys%/.ssh/authorized_keys}"
+          home_owner="$(sudo stat -c '%u:%g' "$ssh_home")"
+          home_mode="$(sudo stat -c '%a' "$ssh_home")"
           passwd_owner="$(awk -F: '$1 == "user" { print $3 ":" $4 }' "$mountpoint/etc/passwd")"
           test -n "$passwd_owner"
           test "$ssh_owner" = "$passwd_owner"
+          test "$home_owner" = "$passwd_owner"
+          test "$home_mode" = "755"
           test -L "$mountpoint/etc/runlevels/default/networkmanager"
           test -L "$mountpoint/etc/runlevels/default/sshd"
           test -e "$mountpoint/etc/j7elte-cbd.disabled"
