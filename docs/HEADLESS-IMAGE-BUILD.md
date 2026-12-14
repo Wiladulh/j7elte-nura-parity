@@ -36,10 +36,30 @@ limited to Ed25519 and RSA keys.
    tar -tzf j7elte-headless-export.tar.gz
    ```
 
-The uploaded image artifact is encrypted. The plaintext rootfs image and
-NetworkManager keyfile are created only on the ephemeral Actions runner and
-are not uploaded. The keyfile necessarily contains the Wi-Fi PSK in plaintext
-inside the decrypted rootfs; protect the decrypted image accordingly.
+The uploaded image artifact is encrypted. It contains the exported boot/root
+images plus a separate encrypted package archive named
+`j7elte-packages-aarch64.tar.gz.age`. That archive contains exactly these
+13 locally built APKs: device, kernel, firmware, and the ten J7ELTE component
+packages. It also includes `SHA256SUMS` and `PACKAGE-NAMES.txt`.
+
+Decrypt the package archive with the same private SSH key:
+
+```sh
+age --decrypt --identity ~/.ssh/id_ed25519 j7elte-packages-aarch64.tar.gz.age > j7elte-packages-aarch64.tar.gz
+tar -tzf j7elte-packages-aarch64.tar.gz
+```
+
+The plaintext rootfs image, package archive, and NetworkManager keyfile are
+created only on the ephemeral Actions runner; they are not uploaded. The
+keyfile necessarily contains the Wi-Fi PSK in plaintext inside the decrypted
+rootfs; protect the decrypted image accordingly. The separate package archive
+is encrypted because the firmware APK contains proprietary blobs.
+
+The rootfs validation explicitly checks that `j7elte-cbd`, `j7elte-ril`,
+and `firmware-samsung-j7elte` are installed. Their OpenRC services remain
+disabled at boot: modem bring-up is a manual test, not an automatic boot
+dependency. The CP loader first looks for the device's RADIO partition; the
+firmware APK does not currently install a standalone `modem.bin` fallback.
 
 ## Scope and limitations
 
