@@ -10,6 +10,9 @@ on:
       - "scripts/install_ssh_authorized_key.py"
       - "tests/test_write_nm_keyfile.py"
       - "tests/test_install_ssh_authorized_key.py"
+      - "tests/test_usb_recovery.py"
+      - "code/pmaports/device/archived/device-samsung-j7elte/**"
+      - "code/pmaports/device/archived/linux-samsung-j7elte/config-samsung-j7elte.aarch64"
       - "docs/HEADLESS-IMAGE-BUILD.md"
   workflow_dispatch:
 
@@ -27,7 +30,9 @@ jobs:
       - name: Test NetworkManager profile writer
         run: |
           python3 -m py_compile scripts/write_nm_keyfile.py scripts/install_ssh_authorized_key.py
+          sh -n code/pmaports/device/archived/device-samsung-j7elte/j7elte-usb-recovery.initd
           python3 -m unittest discover -s tests -p 'test_*key*.py' -v
+          python3 -m unittest discover -s tests -p 'test_usb_recovery.py' -v
 
   build-headless-image:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
@@ -306,6 +311,15 @@ jobs:
           fi
           test -f "$mountpoint/etc/init.d/j7elte-cbd"
           test -f "$mountpoint/etc/init.d/j7elte-ril"
+
+          test -f "$mountpoint/etc/init.d/j7elte-usb-recovery"
+          test -L "$mountpoint/etc/runlevels/default/j7elte-usb-recovery"
+          usb_profile="$mountpoint/etc/NetworkManager/system-connections/usb-recovery.nmconnection"
+          test -s "$usb_profile"
+          test "$(sudo stat -c '%a:%u:%g' "$usb_profile")" = "600:0:0"
+          grep -Fqx 'interface-name=rndis0' "$usb_profile"
+          grep -Fqx 'method=shared' "$usb_profile"
+          grep -Fqx 'address1=10.77.0.1/24' "$usb_profile"
 
           if [[ -f "$mountpoint/etc/fstab" ]] && awk '$0 !~ /^[[:space:]]*#/ && NF >= 2 && $2 == "/home" { found=1 } END { exit !found }' "$mountpoint/etc/fstab"; then
             echo "The rootfs declares a separate /home mount; refusing to provision SSH keys into an unmounted home filesystem" >&2
