@@ -20,33 +20,53 @@ excluded: its unl0kr passphrase prompt and framebuffer hook require a
 working display. Do not enable FDE on this headless profile unless a
 non-display unlock path is implemented and tested.
 
-The profile adds OpenSSH and NetworkManager and enables their OpenRC services
-on first package installation. OpenRC is required; the Nura 3.10 kernel is
-not a supported target for current postmarketOS systemd deployments.
+This profile deliberately selects OpenRC and enables the NetworkManager and
+OpenSSH services in its device package install hook. This is a port-specific
+choice for the legacy downstream kernel. Compatibility of a current
+systemd-based postmarketOS root filesystem with this exact 3.10 kernel has
+not been demonstrated here; it should not be described as categorically
+unsupported without a build and boot test.
+
+Alpine splits OpenRC service files into separate packages. The current Alpine
+package metadata provides `networkmanager-openrc` when both OpenRC and
+NetworkManager are installed, and `openssh-server-common-openrc` when
+OpenRC and the OpenSSH server common package are installed. The actual
+resolved package set must still be checked in the selected pmaports/APK
+repository during the image build.
 
 ## Network setup
 
-The Wi-Fi driver is built into the kernel (BCM4343/bcmdhd). The existing
-j7elte-wifi package provisions the per-device MAC state directory. It does
-not contain a household SSID or password.
+The Wi-Fi driver is built into the kernel (`CONFIG_BCM4343=y`, bcmdhd).
+The existing `j7elte-wifi` package provisions the per-device MAC state
+directory and enables its directory-setup service. It does not contain a
+household SSID or password. Its standalone wpa_supplicant configuration is
+not consumed by NetworkManager.
 
-NetworkManager is enabled at boot. Before the first unattended boot, create
-a NetworkManager connection profile in the root filesystem with the intended
-SSID and password, or provide a temporary local administration path. Do not
-commit Wi-Fi credentials to this repository.
+NetworkManager is enabled at boot. For an unattended first boot, a
+NetworkManager connection keyfile must be installed into the root filesystem
+before image export, with restrictive permissions (root-owned, mode 0600).
+Do not commit Wi-Fi credentials to this repository or put them in public
+workflow logs. If the image is built without a pre-provisioned profile, a
+temporary local administration path is required before the phone can be
+reached over the home LAN.
 
-OpenSSH is enabled at boot. Set a strong account password during image
-installation and verify host-key generation before exposing SSH to the LAN.
-Do not expose SSH directly to the public internet.
+OpenSSH is enabled at boot. Set a strong account password or install a
+trusted public key before exposing SSH to the LAN. Verify host-key generation
+and test login on the private LAN. Do not expose SSH directly to the public
+internet.
 
 ## USB
 
-The existing kernel configuration and device tree include the Samsung
-EHCI/OHCI host controllers, USB2 PHY and Exynos USB switch. The USB storage
-stack is also configured. This is source-level support only; OTG VBUS,
-connector role switching, and a real USB storage device still require
-testing on the SM-J700M. USB gadget networking is a separate peripheral
-mode and is not implied by host-mode support.
+The committed kernel configuration contains built-in EHCI/OHCI host
+controllers, USB OTG support, USB PHY support, and USB storage
+(`CONFIG_USB_EHCI_HCD=y`, `CONFIG_USB_OHCI_HCD=y`,
+`CONFIG_USB_OTG=y`, `CONFIG_USB_STORAGE=y`). This is compile-time
+configuration only. The repository snapshot does not include the complete
+kernel source/device-tree build output needed to prove the Exynos USB role
+switch, VBUS supply, and connector wiring. OTG host operation therefore
+remains unverified until a real USB storage device is tested on the
+SM-J700M. USB gadget networking is a separate peripheral mode and is not
+implied by host-mode support.
 
 ## Build limitations
 
@@ -59,12 +79,13 @@ resolve them.
 
 Therefore this profile change is not itself a flashable image. A complete
 image build still requires:
-1. A Linux build host with a current pmbootstrap installation.
+1. A Linux build host with a compatible pmbootstrap installation.
 2. A compatible pmaports revision and the archived device/kernel packages.
 3. The exact SM-J700M stock firmware supplied locally so the firmware
    extraction package can populate Wi-Fi and other required blobs.
 4. A build and install configuration selecting OpenRC and no graphical UI.
-5. A successful package build, rootfs image build, boot image build, and
+5. A locally provisioned NetworkManager keyfile and a secure SSH login path.
+6. A successful package build, rootfs image build, boot image build, and
    validation of the generated artifacts.
 
 Do not flash an image until the build workflow records the exact source
@@ -75,7 +96,7 @@ revisions, package versions, artifact hashes, and recovery procedure.
 - Kernel reaches multi-user userspace without a display, touchscreen, SIM,
   or successful modem boot.
 - NetworkManager starts and the saved Wi-Fi profile connects to the router.
-- SSH starts and accepts LAN connections with password/key authentication.
+- SSH starts and accepts LAN connections with key or password authentication.
 - USB OTG host enumerates a known-good USB flash drive, exposes a block
   device, and can mount/unmount it safely.
 - Reboot preserves Wi-Fi settings and SSH access.
