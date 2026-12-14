@@ -43,11 +43,13 @@ total_size = 0
 try:
     with tarfile.open(sys.argv[1], "r:gz") as archive:
         for member in archive.getmembers():
-            name = member.name.rstrip("/")
-            path = PurePosixPath(name)
-            if not name or path.is_absolute() or ".." in path.parts or "\\" in name:
+            path = PurePosixPath(member.name)
+            if path.is_absolute() or ".." in path.parts or "\\" in member.name:
                 raise ValueError(f"unsafe archive path: {member.name!r}")
+            name = str(path)
             if member.isdir():
+                if name in ("", "."):
+                    continue
                 if name not in expected_dirs:
                     raise ValueError(f"unexpected directory: {member.name!r}")
                 continue
