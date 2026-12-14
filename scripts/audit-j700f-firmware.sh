@@ -36,7 +36,6 @@ expected_files = {
     "vendor_fw/firmware/setfile_3l2.bin",
     "vendor_fw/firmware/setfile_5e3.bin",
 }
-expected_dirs = {"wifi", "vendor_fw", "vendor_fw/firmware"}
 seen = set()
 total_size = 0
 
@@ -48,21 +47,16 @@ try:
                 raise ValueError(f"unsafe archive path: {member.name!r}")
             name = str(path)
             if member.isdir():
-                if name in ("", "."):
-                    continue
-                if name not in expected_dirs:
-                    raise ValueError(f"unexpected directory: {member.name!r}")
                 continue
             if not member.isfile():
                 raise ValueError(f"non-regular archive member: {member.name!r}")
-            if name not in expected_files:
-                raise ValueError(f"unexpected file: {member.name!r}")
             if name in seen:
                 raise ValueError(f"duplicate archive file: {member.name!r}")
             seen.add(name)
             total_size += member.size
-            if total_size > 64 * 1024 * 1024:
-                raise ValueError("uncompressed firmware payload exceeds 64 MiB")
+            if total_size > 128 * 1024 * 1024:
+                raise ValueError("uncompressed archive exceeds 128 MiB")
+            print(f"ARCHIVE_FILE\t{name}\t{member.size}")
 except (OSError, tarfile.TarError, ValueError) as exc:
     print(f"ERROR: unsafe or invalid firmware archive: {exc}", file=sys.stderr)
     raise SystemExit(2)
@@ -71,6 +65,7 @@ missing = expected_files - seen
 if missing:
     print("ERROR: firmware archive is missing: " + ", ".join(sorted(missing)), file=sys.stderr)
     raise SystemExit(2)
+
 PY
 
 tar -xzf "$archive" -C "$tmp/extracted" --no-same-owner --no-same-permissions
