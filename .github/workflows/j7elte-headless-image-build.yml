@@ -170,6 +170,7 @@ jobs:
         env:
           J7ELTE_WIFI_SSID: ${{ secrets.J7ELTE_WIFI_SSID }}
           J7ELTE_WIFI_PASSWORD: ${{ secrets.J7ELTE_WIFI_PASSWORD }}
+          J7ELTE_SSH_PUBLIC_KEY: ${{ secrets.J7ELTE_SSH_PUBLIC_KEY }}
           PMB_WORK: ${{ runner.temp }}/j7elte-pmbootstrap-work
           PMB_APORTS: ${{ runner.temp }}/pmaports
           EXPORT_DIR: ${{ runner.temp }}/j7elte-headless-export
@@ -252,7 +253,6 @@ jobs:
         env:
           PMB_WORK: ${{ runner.temp }}/j7elte-pmbootstrap-work
           EVIDENCE_DIR: ${{ runner.temp }}/j7elte-build-evidence
-          INSTALL_PASSWORD: ${{ env.INSTALL_PASSWORD }}
         run: |
           set -euo pipefail
           mkdir -p "$EVIDENCE_DIR"
