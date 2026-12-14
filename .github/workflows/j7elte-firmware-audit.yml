@@ -1,0 +1,25 @@
+name: J7ELTE firmware archive audit
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "j700f-firmware-blobs.tar.gz"
+      - "code/pmaports/device/archived/firmware-samsung-j7elte/files.sha512"
+      - "scripts/audit-j700f-firmware.sh"
+      - ".github/workflows/j7elte-firmware-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Audit J700F blobs against the existing J700M manifest
+        run: bash scripts/audit-j700f-firmware.sh
