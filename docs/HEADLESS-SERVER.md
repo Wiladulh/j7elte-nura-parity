@@ -83,6 +83,16 @@ five differ. The differing files are the three bcmdhd Wi-Fi firmware files
 NVRAM files (`nvram_net.txt`, `nvram_mfg.txt`). The Bluetooth HCD, camera
 firmware, and MFC firmware/setfiles match the J700M manifest.
 
+The archive also contains `modem.bin` (92,274,688 bytes) and four Wi-Fi
+configuration files: `wpa_supplicant.conf`,
+`wpa_supplicant_overlay.conf`, `p2p_supplicant_overlay.conf`, and
+`cred.conf`. They are deliberately not installed by this profile.
+Cellular firmware is outside the current acceptance scope and the CP loader
+is disabled at boot. The Wi-Fi configuration/credential files are not
+substitutes for a NetworkManager system connection keyfile; their contents
+are not copied into the image. In particular, `cred.conf` is left
+uninspected and unused because it may contain device or network credentials.
+
 The five differing Wi-Fi/NVRAM blobs are J700F-specific. The supplied
 archive's NVRAM metadata reports boardtype=0x0727, boardrev=0x1101,
 boardnum=22, boardflags=0x00404201 and ccode=GB for the network NVRAM
