@@ -31,6 +31,8 @@ class SSHAuthorizedKeyTests(unittest.TestCase):
         self.assertEqual(path.stat().st_mode & 0o777, 0o600)
         self.assertEqual((path.stat().st_uid, path.stat().st_gid), (os.getuid(), os.getgid()))
         self.assertEqual(path.parent.stat().st_mode & 0o777, 0o700)
+        self.assertEqual(path.parent.parent.stat().st_mode & 0o777, 0o755)
+        self.assertEqual((path.parent.parent.stat().st_uid, path.parent.parent.stat().st_gid), (os.getuid(), os.getgid()))
 
     def test_preserves_existing_keys_without_duplicate(self):
         path = MODULE.install_authorized_key(self.rootfs, "user", KEY)
@@ -39,6 +41,12 @@ class SSHAuthorizedKeyTests(unittest.TestCase):
         MODULE.install_authorized_key(self.rootfs, "user", KEY)
         MODULE.install_authorized_key(self.rootfs, "user", KEY)
         self.assertEqual(path.read_text(encoding="utf-8").splitlines(), [other, KEY])
+
+    def test_uses_home_directory_from_passwd(self):
+        self.passwd.write_text(f"user:x:{os.getuid()}:{os.getgid()}:User:/srv/nura-user:/bin/sh\n", encoding="utf-8")
+        path = MODULE.install_authorized_key(self.rootfs, "user", KEY)
+        self.assertEqual(path, self.rootfs / "srv/nura-user/.ssh/authorized_keys")
+        self.assertTrue(path.is_file())
 
     def test_rejects_missing_account(self):
         with self.assertRaises(ValueError):

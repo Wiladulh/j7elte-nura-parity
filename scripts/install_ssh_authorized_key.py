@@ -56,6 +56,10 @@ def install_authorized_key(rootfs: Path, username: str, public_key: str) -> Path
     key = validate_public_key(public_key)
     home, uid, gid = account_home(rootfs, username)
     home.mkdir(parents=True, exist_ok=True)
+    if home.is_symlink() or not home.is_dir():
+        raise ValueError("target account home is not a real directory")
+    os.chmod(home, 0o755)
+    os.chown(home, uid, gid)
     ssh_dir = home / ".ssh"
     if ssh_dir.is_symlink():
         raise ValueError("refusing to follow a symlink at the target .ssh directory")
@@ -96,7 +100,8 @@ def main() -> int:
     except (OSError, UnicodeError, ValueError) as exc:
         print(f"SSH key provisioning failed: {exc}", file=sys.stderr)
         return 1
-    print(f"Installed SSH authorized key for {sys.argv[2]} at {path}")
+    print(path)
+    print(f"Installed SSH authorized key for {sys.argv[2]} at {path}", file=sys.stderr)
     return 0
 
 if __name__ == "__main__":
