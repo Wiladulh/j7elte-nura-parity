@@ -10,6 +10,9 @@ on:
       - "scripts/install_ssh_authorized_key.py"
       - "tests/test_write_nm_keyfile.py"
       - "tests/test_install_ssh_authorized_key.py"
+      - "tests/test_usb_recovery.py"
+      - "code/pmaports/device/archived/device-samsung-j7elte/**"
+      - "code/pmaports/device/archived/linux-samsung-j7elte/config-samsung-j7elte.aarch64"
       - "docs/HEADLESS-IMAGE-BUILD.md"
   workflow_dispatch:
 
@@ -27,7 +30,9 @@ jobs:
       - name: Test NetworkManager profile writer
         run: |
           python3 -m py_compile scripts/write_nm_keyfile.py scripts/install_ssh_authorized_key.py
+          sh -n code/pmaports/device/archived/device-samsung-j7elte/j7elte-usb-recovery.initd
           python3 -m unittest discover -s tests -p 'test_*key*.py' -v
+          python3 -m unittest discover -s tests -p 'test_usb_recovery.py' -v
 
   build-headless-image:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
@@ -92,7 +97,9 @@ jobs:
           git clone --depth 1 \
             https://gitlab.nura.eco/nura/pmbootstrap.git \
             "$RUNNER_TEMP/pmbootstrap-src"
-          printf 'sha=%s\n' "$(git -C "$RUNNER_TEMP/pmbootstrap-src" rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          pmbootstrap_commit="$(git -C "$RUNNER_TEMP/pmbootstrap-src" rev-parse HEAD)"
+          printf 'sha=%s\n' "$pmbootstrap_commit" >> "$GITHUB_OUTPUT"
+          printf 'pmbootstrap_commit=%s\n' "$pmbootstrap_commit" >> "$GITHUB_STEP_SUMMARY"
           python3 -m venv "$RUNNER_TEMP/pmbootstrap-venv"
           "$RUNNER_TEMP/pmbootstrap-venv/bin/python" -m pip install --upgrade pip
           "$RUNNER_TEMP/pmbootstrap-venv/bin/python" -m pip install "$RUNNER_TEMP/pmbootstrap-src"
@@ -305,20 +312,38 @@ jobs:
           test -f "$mountpoint/etc/init.d/j7elte-cbd"
           test -f "$mountpoint/etc/init.d/j7elte-ril"
 
+          test -f "$mountpoint/etc/init.d/j7elte-usb-recovery"
+          test -L "$mountpoint/etc/runlevels/default/j7elte-usb-recovery"
+          usb_profile="$mountpoint/etc/NetworkManager/system-connections/usb-recovery.nmconnection"
+          test -s "$usb_profile"
+          test "$(sudo stat -c '%a:%u:%g' "$usb_profile")" = "600:0:0"
+          grep -Fqx 'interface-name=rndis0' "$usb_profile"
+          grep -Fqx 'method=shared' "$usb_profile"
+          grep -Fqx 'address1=10.77.0.1/24' "$usb_profile"
+
           if [[ -f "$mountpoint/etc/fstab" ]] && awk '$0 !~ /^[[:space:]]*#/ && NF >= 2 && $2 == "/home" { found=1 } END { exit !found }' "$mountpoint/etc/fstab"; then
             echo "The rootfs declares a separate /home mount; refusing to provision SSH keys into an unmounted home filesystem" >&2
             exit 1
           fi
 
-          authorized_keys="$(printf '%s\n' "$J7ELTE_SSH_PUBLIC_KEY" | sudo python3 scripts/install_ssh_authorized_key.py "$mountpoint" user)"
-          if [[ -z "$authorized_keys" || ! -f "$authorized_keys" ]]; then
-            echo "SSH authorized_keys path was not returned or does not exist" >&2
+          account_home="$(awk -F: '$1 == "user" { if (++count > 1) exit 2; print $6 } END { if (count != 1) exit 1 }' "$mountpoint/etc/passwd")"
+          if [[ "$account_home" != /* || "$account_home" == "/" || "$account_home" == *"/../"* || "$account_home" == */.. ]]; then
+            echo "The target account has an unsafe or invalid home directory" >&2
             exit 1
           fi
-          if ! sudo test -s "$authorized_keys" || ! printf '%s\n' "$J7ELTE_SSH_PUBLIC_KEY" | sudo grep -Fqx --file=- "$authorized_keys"; then
-            echo "The configured SSH public key is missing after privileged verification" >&2
+          authorized_keys="$mountpoint$account_home/.ssh/authorized_keys"
+          if ! sudo test -s "$authorized_keys"; then
+            echo "pmbootstrap did not copy the configured SSH key into the image" >&2
             exit 1
           fi
+          if ! printf '%s\n' "$J7ELTE_SSH_PUBLIC_KEY" | sudo grep -Fqx --file=- "$authorized_keys"; then
+            echo "pmbootstrap authorized_keys does not contain the configured public key" >&2
+            exit 1
+          fi
+
+          # pmbootstrap copies the key during install; normalize ownership and
+          # StrictModes-compatible permissions for the target account.
+          printf '%s\n' "$J7ELTE_SSH_PUBLIC_KEY" | sudo python3 scripts/install_ssh_authorized_key.py "$mountpoint" user >/dev/null
           test "$(sudo stat -c '%a' "$authorized_keys")" = "600"
           test "$(sudo stat -c '%a' "$(dirname "$authorized_keys")")" = "700"
           ssh_owner="$(sudo stat -c '%u:%g' "$authorized_keys")"
@@ -352,6 +377,7 @@ jobs:
             printf 'ui=none\n'
             printf 'service_manager=openrc\n'
             printf 'networkmanager_profile=installed\n'
+            printf 'usb_recovery=rndis_enabled_on_first_boot\n'
             printf 'ssh_authorized_key=installed\n'
             printf 'modem_packages_installed=j7elte-cbd,j7elte-ril\n'
             printf 'modem_firmware_fallback=present_and_toc_valid\n'
