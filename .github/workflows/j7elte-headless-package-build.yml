@@ -83,13 +83,6 @@ jobs:
           cache-key: ubuntu-24.04-x86_64-nura-v26.06-pmaports-${{ steps.pmaports.outputs.sha }}-pmbootstrap-${{ steps.pmbootstrap.outputs.sha }}-kernel-${{ hashFiles('code/pmaports/device/archived/linux-samsung-j7elte/**', 'code/pmaports/device/archived/device-samsung-j7elte/**') }}
           cache-version: '1'
 
-      - name: Recalculate checksums for modified local device packages
-        env:
-          PMB_WORK: ${{ runner.temp }}/j7elte-pmbootstrap-work
-          PMB_APORTS: ${{ runner.temp }}/pmaports
-        run: |
-          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" checksum device-samsung-j7elte j7elte-audio-jack j7elte-audio-ucm j7elte-bt j7elte-cam j7elte-cbd j7elte-fde j7elte-gpsd j7elte-gpu-soft j7elte-power j7elte-ril j7elte-sensors j7elte-wifi
-
       - name: Build the device package and all dependencies
         env:
           PMB_WORK: ${{ runner.temp }}/j7elte-pmbootstrap-work
