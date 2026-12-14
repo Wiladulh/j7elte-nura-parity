@@ -1,13 +1,13 @@
 #!/bin/sh
 
 post_install() {
-	# Enable the OpenRC services for the headless server profile.
+	# Enable USB recovery before network management and the SSH daemon.
 	if ! command -v rc-update >/dev/null 2>&1; then
 		echo "j7elte-headless: OpenRC not detected; services were not enabled" >&2
 		return 0
 	fi
 
-	# Network credentials are provisioned locally, never committed here.
+	rc-update add j7elte-usb-recovery default
 	rc-update add networkmanager default
 	rc-update add sshd default
 
@@ -19,6 +19,7 @@ post_install() {
 
 post_deinstall() {
 	if command -v rc-update >/dev/null 2>&1; then
+		rc-update del j7elte-usb-recovery default >/dev/null 2>&1 || true
 		rc-update del networkmanager default >/dev/null 2>&1 || true
 		rc-update del sshd default >/dev/null 2>&1 || true
 	fi
