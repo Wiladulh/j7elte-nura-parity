@@ -31,7 +31,8 @@ for package in \
   linux-samsung-j7elte firmware-samsung-j7elte \
   j7elte-audio-jack j7elte-audio-ucm j7elte-bt j7elte-cam \
   j7elte-cbd j7elte-gpsd j7elte-power j7elte-ril j7elte-sensors \
-  j7elte-wifi networkmanager networkmanager-wifi openssh postmarketos-base; do
+  j7elte-wifi networkmanager networkmanager-openrc networkmanager-wifi \
+  openssh openssh-server-common-openrc postmarketos-base postmarketos-base-openrc; do
   require_dependency "$package"
 done
 
@@ -69,4 +70,4 @@ for option in BCM4343 USB_OTG USB_EHCI_HCD USB_OHCI_HCD USB_STORAGE; do
   }
 done
 
-printf 'PASS: headless dependencies, OpenRC services, modem boot lock, and Wi-Fi/USB kernel options are consistent.\n'
+printf 'PASS: headless dependencies, explicit OpenRC service packages, modem boot lock, and Wi-Fi/USB kernel options are consistent.\n'
