@@ -8,8 +8,10 @@ on:
       - ".github/workflows/j7elte-headless-package-build.yml"
       - "scripts/write_nm_keyfile.py"
       - "scripts/install_ssh_authorized_key.py"
+      - "scripts/resolve_rootfs_path.py"
       - "tests/test_write_nm_keyfile.py"
       - "tests/test_install_ssh_authorized_key.py"
+      - "tests/test_resolve_rootfs_path.py"
       - "tests/test_usb_recovery.py"
       - "code/pmaports/device/archived/device-samsung-j7elte/**"
       - "code/pmaports/device/archived/linux-samsung-j7elte/config-samsung-j7elte.aarch64"
@@ -29,10 +31,11 @@ jobs:
 
       - name: Test NetworkManager profile writer
         run: |
-          python3 -m py_compile scripts/write_nm_keyfile.py scripts/install_ssh_authorized_key.py
+          python3 -m py_compile scripts/write_nm_keyfile.py scripts/install_ssh_authorized_key.py scripts/resolve_rootfs_path.py
           sh -n code/pmaports/device/archived/device-samsung-j7elte/j7elte-usb-recovery.initd
           python3 -m unittest discover -s tests -p 'test_*key*.py' -v
           python3 -m unittest discover -s tests -p 'test_usb_recovery.py' -v
+          python3 -m unittest discover -s tests -p 'test_resolve_rootfs_path.py' -v
 
   build-headless-image:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
