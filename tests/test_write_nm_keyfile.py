@@ -13,6 +13,9 @@ class NetworkManagerKeyfileTests(unittest.TestCase):
     def test_escapes_backslash_and_leading_space(self):
         self.assertEqual(MODULE.escape_keyfile_string(" Home\\Net"), "\\sHome\\\\Net")
 
+    def test_escapes_all_leading_spaces(self):
+        self.assertEqual(MODULE.escape_keyfile_string("  Home"), "\\s\\sHome")
+
     def test_accepts_wpa_passphrase(self):
         MODULE.validate("Home WiFi", "correct horse battery")
 
