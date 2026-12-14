@@ -310,9 +310,15 @@ jobs:
             exit 1
           fi
 
-          authorized_keys="$(printf '%s\n' "$J7ELTE_SSH_PUBLIC_KEY" | sudo python3 scripts/install_ssh_authorized_key.py "$mountpoint" user)"
-          if [[ -z "$authorized_keys" || ! -f "$authorized_keys" ]]; then
-            echo "SSH authorized_keys path was not returned or does not exist" >&2
+          account_home="$(awk -F: '$1 == "user" { if (++count > 1) exit 2; print $6 } END { if (count != 1) exit 1 }' "$mountpoint/etc/passwd")"
+          if [[ "$account_home" != /* || "$account_home" == "/" || "$account_home" == *"/../"* || "$account_home" == */.. ]]; then
+            echo "The target account has an unsafe or invalid home directory" >&2
+            exit 1
+          fi
+          sudo python3 scripts/install_ssh_authorized_key.py "$mountpoint" user </dev/null >/dev/null
+          authorized_keys="$mountpoint$account_home/.ssh/authorized_keys"
+          if [[ ! -f "$authorized_keys" ]]; then
+            echo "SSH authorized_keys was not created at the passwd-defined home path" >&2
             exit 1
           fi
           if ! sudo test -s "$authorized_keys" || ! printf '%s\n' "$J7ELTE_SSH_PUBLIC_KEY" | sudo grep -Fqx --file=- "$authorized_keys"; then
