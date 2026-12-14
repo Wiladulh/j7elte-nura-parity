@@ -9,7 +9,7 @@ url="https://postmarketos.org"
 arch="aarch64"
 license="GPL-3.0-or-later"
 depends="dbus"
-makedepends=""
+makedepends="linux-headers"
 options="!check"
 source="
 	j7elte-sensors.c
