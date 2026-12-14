@@ -66,6 +66,47 @@ if missing:
     print("ERROR: firmware archive is missing: " + ", ".join(sorted(missing)), file=sys.stderr)
     raise SystemExit(2)
 
+config_paths = (
+    "wifi/wpa_supplicant.conf",
+    "wifi/wpa_supplicant_overlay.conf",
+    "wifi/p2p_supplicant_overlay.conf",
+    "wifi/cred.conf",
+)
+try:
+    with tarfile.open(sys.argv[1], "r:gz") as archive:
+        for config_path in config_paths:
+            try:
+                member = archive.getmember(config_path)
+            except KeyError:
+                continue
+            stream = archive.extractfile(member)
+            if stream is None:
+                print(f"CONFIG_FILE\t{config_path}\tno-readable-content")
+                continue
+            raw = stream.read()
+            try:
+                text = raw.decode("utf-8")
+            except UnicodeDecodeError:
+                print(f"CONFIG_FILE\t{config_path}\tbinary-or-non-UTF8\tbytes={len(raw)}")
+                continue
+            keys = set()
+            network_blocks = 0
+            for line in text.splitlines():
+                stripped = line.strip()
+                if stripped.startswith("network={"):
+                    network_blocks += 1
+                if "=" in stripped and not stripped.startswith("#"):
+                    key = stripped.split("=", 1)[0].strip().lower()
+                    if key in {"ssid", "psk", "password", "passphrase", "wep_key0", "identity", "anonymous_identity", "private_key_passwd"}:
+                        keys.add(key)
+            print(
+                f"CONFIG_FILE\t{config_path}\tbytes={len(raw)}\tnetwork_blocks={network_blocks}"
+                f"\tcredential_fields={','.join(sorted(keys)) if keys else 'none'}\tvalues=redacted"
+            )
+except (OSError, tarfile.TarError) as exc:
+    print(f"ERROR: could not inspect archive config metadata: {exc}", file=sys.stderr)
+    raise SystemExit(2)
+
 PY
 
 tar -xzf "$archive" -C "$tmp/extracted" --no-same-owner --no-same-permissions
