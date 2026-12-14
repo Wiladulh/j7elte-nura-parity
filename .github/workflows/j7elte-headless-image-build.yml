@@ -323,9 +323,9 @@ jobs:
           usb_profile="$(rootfs_path /etc/NetworkManager/system-connections/usb-recovery.nmconnection)"
           test -s "$usb_profile"
           test "$(sudo stat -c '%a:%u:%g' "$usb_profile")" = "600:0:0"
-          grep -Fqx 'interface-name=rndis0' "$usb_profile"
-          grep -Fqx 'method=shared' "$usb_profile"
-          grep -Fqx 'address1=10.77.0.1/24' "$usb_profile"
+          sudo grep -Fqx 'interface-name=rndis0' "$usb_profile"
+          sudo grep -Fqx 'method=shared' "$usb_profile"
+          sudo grep -Fqx 'address1=10.77.0.1/24' "$usb_profile"
 
           if [[ -f "$mountpoint/etc/fstab" ]] && awk '$0 !~ /^[[:space:]]*#/ && NF >= 2 && $2 == "/home" { found=1 } END { exit !found }' "$mountpoint/etc/fstab"; then
             echo "The rootfs declares a separate /home mount; refusing to provision SSH keys into an unmounted home filesystem" >&2
