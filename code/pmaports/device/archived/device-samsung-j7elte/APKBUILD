@@ -4,7 +4,7 @@ maintainer=""
 pkgname=device-samsung-j7elte
 pkgdesc="Samsung Galaxy J7"
 pkgver=5
-pkgrel=0
+pkgrel=1
 url="https://postmarketos.org"
 license="MIT"
 arch="aarch64"
@@ -25,9 +25,12 @@ depends="
 	j7elte-wifi
 	mkbootimg
 	networkmanager
+	networkmanager-openrc
 	networkmanager-wifi
 	openssh
+	openssh-server-common-openrc
 	postmarketos-base
+	postmarketos-base-openrc
 "
 makedepends="devicepkg-dev"
 source="deviceinfo
