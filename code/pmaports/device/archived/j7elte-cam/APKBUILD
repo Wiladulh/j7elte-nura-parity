@@ -1,4 +1,3 @@
-# Maintainer: j7elte parity work <parity@example.invalid>
 #
 # Minimal still-frame capture client for the FIMC-IS2 pipeline of the
 # Samsung Galaxy J7 (j7elte, Exynos 7580).  The kernel driver

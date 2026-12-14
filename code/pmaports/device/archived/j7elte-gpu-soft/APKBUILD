@@ -1,4 +1,3 @@
-# Maintainer: j7elte parity work <parity@example.invalid>
 #
 # Software OpenGL for j7elte.  The 3.10 kernel exposes kbase (/dev/mali0),
 # not a DRM render node, and the ROM's libGLES_mali.so is 32-bit

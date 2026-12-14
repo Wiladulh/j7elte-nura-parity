@@ -16,7 +16,7 @@
 #
 # initramfs regeneration is handled by the postmarketos-mkinitfs trigger on
 # /usr/share/mkinitfs-triggers, no post-install script is needed.
-maintainer="j7elte FDE"
+maintainer=""
 pkgname=j7elte-fde
 pkgver=0.1.0
 pkgrel=0

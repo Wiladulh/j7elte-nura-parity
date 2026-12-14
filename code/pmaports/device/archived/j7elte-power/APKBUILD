@@ -16,6 +16,7 @@ url="https://postmarketos.org"
 arch="aarch64"
 license="MIT"
 depends=""
+makedepends="linux-headers"
 install="$pkgname.post-install"
 source="
 	j7elte-power.c

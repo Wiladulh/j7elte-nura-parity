@@ -1,4 +1,3 @@
-# Maintainer: ROM/Nura parity integration (SM-J700M / j7elte)
 #
 # Configuration-only package: the bcmdhd driver is built into
 # linux-samsung-j7elte (CONFIG_BCM4343=y) and registers wlan0 itself.  This
