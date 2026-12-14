@@ -11,6 +11,7 @@ from pathlib import Path
 
 def escape_keyfile_string(value: str) -> str:
     escaped: list[str] = []
+    leading_spaces = len(value) - len(value.lstrip(" "))
     for index, char in enumerate(value):
         if char == "\\":
             escaped.append("\\\\")
@@ -20,7 +21,7 @@ def escape_keyfile_string(value: str) -> str:
             escaped.append("\\r")
         elif char == "\t":
             escaped.append("\\t")
-        elif char == " " and index == 0:
+        elif char == " " and index < leading_spaces:
             escaped.append("\\s")
         else:
             escaped.append(char)
