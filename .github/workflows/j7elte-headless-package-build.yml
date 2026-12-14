@@ -1,6 +1,11 @@
 name: J7ELTE headless package build
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/j7elte-headless-package-build.yml"
+      - "code/pmaports/device/archived/**"
   workflow_dispatch:
 
 permissions:
