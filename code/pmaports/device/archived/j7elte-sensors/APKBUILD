@@ -1,4 +1,3 @@
-# Maintainer: j7elte parity work <parity@example.invalid>
 # net.hadess.SensorProxy bridge for the Samsung K2HH accelerometer and the
 # CM36672P/STK3013 proximity sensor, which are evdev/sysfs devices (not IIO)
 # in the Nura kernel.
