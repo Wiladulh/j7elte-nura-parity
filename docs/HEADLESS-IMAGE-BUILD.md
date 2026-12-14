@@ -47,7 +47,7 @@ the phone's Wi-Fi route.
    On Windows PowerShell:
 
    \`\`\`powershell
-   ssh -i "$env:USERPROFILE\\.ssh\\id_ed25519" user@10.77.0.1
+   ssh -i "$env:USERPROFILE\.ssh\id_ed25519" user@10.77.0.1
    \`\`\`
 
 4. If home Wi-Fi fails, edit the NetworkManager Wi-Fi profile from this USB
