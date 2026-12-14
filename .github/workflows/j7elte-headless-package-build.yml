@@ -30,7 +30,7 @@ jobs:
         id: pmaports
         run: |
           git clone --depth 1 --branch v26.06 \
-            https://gitlab.postmarketos.org/postmarketOS/pmaports.git \
+            https://gitlab.nura.eco/nura/pmaports.git \
             "$RUNNER_TEMP/pmaports"
           printf 'sha=%s\n' "$(git -C "$RUNNER_TEMP/pmaports" rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           mkdir -p "$RUNNER_TEMP/pmaports/device/archived"
@@ -40,7 +40,7 @@ jobs:
         id: pmbootstrap
         run: |
           git clone --depth 1 \
-            https://gitlab.postmarketos.org/postmarketOS/pmbootstrap.git \
+            https://gitlab.nura.eco/nura/pmbootstrap.git \
             "$RUNNER_TEMP/pmbootstrap-src"
           printf 'sha=%s\n' "$(git -C "$RUNNER_TEMP/pmbootstrap-src" rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           python3 -m venv "$RUNNER_TEMP/pmbootstrap-venv"
