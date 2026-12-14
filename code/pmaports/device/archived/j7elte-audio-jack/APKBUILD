@@ -18,6 +18,7 @@ url="https://postmarketos.org"
 arch="aarch64"
 license="GPL-3.0-or-later"
 depends="alsa-utils j7elte-audio-ucm"
+makedepends="linux-headers"
 options="!check"
 builddir="$srcdir"
 
