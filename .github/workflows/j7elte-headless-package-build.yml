@@ -54,11 +54,11 @@ jobs:
           PMB_APORTS: ${{ runner.temp }}/pmaports
         run: |
           mkdir -p "$PMB_WORK/cache_ccache_x86_64"
-          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config is_default_channel false
-          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config ccache_size 2G
           set +o pipefail
           yes '' | pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" init --shallow-initial-clone
           set -o pipefail
+          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config is_default_channel false
+          pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config ccache_size 2G
           pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config device samsung-j7elte
           pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config user user
           pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" config hostname j7elte-headless
