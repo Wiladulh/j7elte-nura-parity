@@ -16,6 +16,8 @@ on:
       - "j700f-firmware-blobs.tar.gz"
       - "code/pmaports/device/archived/firmware-samsung-j7elte/files.sha512"
       - "scripts/audit-j700f-firmware.sh"
+      - "scripts/test-j7elte-firmware-package.sh"
+      - "code/pmaports/device/archived/firmware-samsung-j7elte/APKBUILD"
       - ".github/workflows/j7elte-firmware-audit.yml"
   workflow_dispatch:
 
