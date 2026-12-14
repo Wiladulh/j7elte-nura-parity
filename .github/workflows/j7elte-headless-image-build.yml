@@ -223,8 +223,22 @@ jobs:
           set -euo pipefail
           rm -rf "$EXPORT_DIR"
           pmbootstrap -p "$PMB_APORTS" -w "$PMB_WORK" export "$EXPORT_DIR"
-          find "$EXPORT_DIR" -maxdepth 3 -type f -printf '%p %s bytes\n'
-          test -n "$(find "$EXPORT_DIR" -maxdepth 3 -type f -print -quit)"
+          expected_exports=(
+            boot.img
+            samsung-j7elte-boot.img
+            samsung-j7elte-root.img
+            initramfs
+            vmlinuz
+          )
+          for artifact in "${expected_exports[@]}"; do
+            if [[ ! -s "$EXPORT_DIR/$artifact" ]]; then
+              printf 'Required pmbootstrap export is missing or empty: %s\n' "$artifact" >&2
+              ls -la "$EXPORT_DIR" >&2
+              exit 1
+            fi
+          done
+          find -L "$EXPORT_DIR" -maxdepth 3 -type f -printf '%p %s bytes\n'
+          test -n "$(find -L "$EXPORT_DIR" -maxdepth 3 -type f -print -quit)"
 
       - name: Provision Wi-Fi and encrypt the image export
         env:
@@ -249,7 +263,7 @@ jobs:
             if [[ "$fs_type" == "ext4" ]]; then
               rootfs_images+=("$candidate")
             fi
-          done < <(find "$EXPORT_DIR" -type f -print0)
+          done < <(find -L "$EXPORT_DIR" -maxdepth 3 -type f -print0)
 
           if [[ "${#rootfs_images[@]}" -ne 1 ]]; then
             printf 'Expected exactly one ext4 rootfs image; found %s\n' "${#rootfs_images[@]}" >&2
@@ -323,11 +337,19 @@ jobs:
             printf 'rootfs_image=%s\n' "$rootfs_image"
           } > "$EXPORT_DIR/build-info.txt"
 
-          tar --sparse -czf - -C "$EXPORT_DIR" . | \
-            age -R "$HOME/.ssh/j7elte.pub" -o "$encrypted"
+          archive_tmp="$RUNNER_TEMP/j7elte-headless-export.tar.gz"
+          tar --dereference --sparse -czf "$archive_tmp" -C "$EXPORT_DIR" .
+          for artifact in boot.img samsung-j7elte-boot.img samsung-j7elte-root.img initramfs vmlinuz build-info.txt; do
+            if ! tar -tzf "$archive_tmp" | grep -Fqx "./$artifact"; then
+              printf 'Required file is missing from dereferenced image archive: %s\n' "$artifact" >&2
+              exit 1
+            fi
+          done
+          age -R "$HOME/.ssh/j7elte.pub" -o "$encrypted" "$archive_tmp"
+          rm -f "$archive_tmp"
           sha256sum "$encrypted" > "$encrypted.sha256"
           printf 'Encrypted image artifact: %s (%s bytes)\n' "$encrypted" "$(stat -c %s "$encrypted")"
-          find "$EXPORT_DIR" -maxdepth 3 -type f -printf '%f %s bytes\n'
+          find -L "$EXPORT_DIR" -maxdepth 3 -type f -printf '%f %s bytes\n'
 
       - name: Collect sanitized build logs
         if: always()
