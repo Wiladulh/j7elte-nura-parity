@@ -310,12 +310,12 @@ jobs:
             exit 1
           fi
 
-          authorized_keys="$(printf '%s\\n' "$J7ELTE_SSH_PUBLIC_KEY" | sudo python3 scripts/install_ssh_authorized_key.py "$mountpoint" user)"
+          authorized_keys="$(printf '%s\n' "$J7ELTE_SSH_PUBLIC_KEY" | sudo python3 scripts/install_ssh_authorized_key.py "$mountpoint" user)"
           if [[ -z "$authorized_keys" || ! -f "$authorized_keys" ]]; then
             echo "SSH authorized_keys path was not returned or does not exist" >&2
             exit 1
           fi
-          if ! sudo test -s "$authorized_keys" || ! printf '%s\\n' "$J7ELTE_SSH_PUBLIC_KEY" | sudo grep -Fqx --file=- "$authorized_keys"; then
+          if ! sudo test -s "$authorized_keys" || ! printf '%s\n' "$J7ELTE_SSH_PUBLIC_KEY" | sudo grep -Fqx --file=- "$authorized_keys"; then
             echo "The configured SSH public key is missing after privileged verification" >&2
             exit 1
           fi
