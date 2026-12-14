@@ -4,7 +4,7 @@ maintainer=""
 pkgname=device-samsung-j7elte
 pkgdesc="Samsung Galaxy J7"
 pkgver=5
-pkgrel=2
+pkgrel=3
 url="https://postmarketos.org"
 license="MIT"
 arch="aarch64"
@@ -23,6 +23,7 @@ depends="
 	j7elte-ril
 	j7elte-sensors
 	j7elte-wifi
+	dnsmasq
 	mkbootimg
 	networkmanager
 	networkmanager-openrc
@@ -33,7 +34,11 @@ depends="
 	postmarketos-base-openrc
 "
 makedepends="devicepkg-dev"
-source="deviceinfo"
+source="
+	deviceinfo
+	j7elte-usb-recovery.initd
+	usb-recovery.nmconnection
+"
 
 build() {
 	devicepkg_build $startdir $pkgname
@@ -41,8 +46,14 @@ build() {
 
 package() {
 	devicepkg_package $startdir $pkgname
+	install -Dm755 "$srcdir/j7elte-usb-recovery.initd" \
+		"$pkgdir/etc/init.d/j7elte-usb-recovery"
+	install -Dm600 "$srcdir/usb-recovery.nmconnection" \
+		"$pkgdir/etc/NetworkManager/system-connections/usb-recovery.nmconnection"
 }
 
 sha512sums="
 2490e1182fca8a28d87b60368ffafaa0f84cdffce768b1b7136b338986e624ecfc534e101d5102baaf90dd205f9e21ab6ce184025a473812693b595be895b653  deviceinfo
+0d79528c2b64639873a96f780a798d3a2d59e9711c5472f9ad968fea5546c1a60a75f22fca25e696fa658002b5c7fb4784a6e9c9d227bc9f9552a14bf8ff1685  j7elte-usb-recovery.initd
+99e1ea974d57d68ee0e62c3350722dd4e7a08eb82eda014f3ef28f97b766aec423bce4f8826a8aebb15044a45f7f3135423dd067e6d25b002f3b7716af6cd96d  usb-recovery.nmconnection
 "
