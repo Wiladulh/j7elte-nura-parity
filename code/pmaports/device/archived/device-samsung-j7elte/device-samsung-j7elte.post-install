@@ -1,26 +1,28 @@
 #!/bin/sh
 
 post_install() {
-	# Enable USB recovery before network management and the SSH daemon.
+	# The modem loader must remain disabled until modem/RIL support is tested.
+	: > /etc/j7elte-cbd.disabled
 	if ! command -v rc-update >/dev/null 2>&1; then
-		echo "j7elte-headless: OpenRC not detected; services were not enabled" >&2
-		return 0
+		echo "j7elte-headless: rc-update is required to enable boot services" >&2
+		return 1
 	fi
 
-	rc-update add j7elte-usb-recovery default
-	rc-update add networkmanager default
-	rc-update add sshd default
+	for service in j7elte-usb-recovery networkmanager sshd; do
+		if ! rc-update add "$service" default; then
+			echo "j7elte-headless: failed to enable required service: $service" >&2
+			return 1
+		fi
+	done
 
-	# The CP loader checks this lock before touching the modem hardware.
-	: > /etc/j7elte-cbd.disabled
 	rc-update del j7elte-cbd default >/dev/null 2>&1 || true
 	rc-update del j7elte-ril default >/dev/null 2>&1 || true
 }
 
 post_deinstall() {
 	if command -v rc-update >/dev/null 2>&1; then
-		rc-update del j7elte-usb-recovery default >/dev/null 2>&1 || true
-		rc-update del networkmanager default >/dev/null 2>&1 || true
-		rc-update del sshd default >/dev/null 2>&1 || true
+		for service in j7elte-usb-recovery networkmanager sshd; do
+			rc-update del "$service" default >/dev/null 2>&1 || true
+		done
 	fi
 }
