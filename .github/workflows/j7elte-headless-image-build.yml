@@ -327,8 +327,7 @@ jobs:
           for service in j7elte-usb-recovery networkmanager sshd; do
             service_link="$mountpoint/etc/runlevels/default/$service"
             test -L "$service_link"
-            test "$(sudo readlink "$service_link")" = "../../init.d/$service"
-            test "$(sudo readlink -f "$service_link")" = "$(rootfs_path "/etc/init.d/$service")"
+            test "$(rootfs_path "/etc/runlevels/default/$service")" = "$(rootfs_path "/etc/init.d/$service")"
           done
           usb_profile="$(rootfs_path /etc/NetworkManager/system-connections/usb-recovery.nmconnection)"
           test -s "$usb_profile"

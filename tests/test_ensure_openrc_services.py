@@ -39,6 +39,35 @@ class EnsureOpenRCServicesTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "incorrect OpenRC symlink"):
             ensure_services(self.root, ("networkmanager",))
 
+
+    def test_accepts_absolute_symlink_target_inside_rootfs(self):
+        runlevel = self.root / "etc/runlevels/default"
+        runlevel.mkdir(parents=True)
+        (runlevel / "sshd").symlink_to("/etc/init.d/sshd")
+        links = ensure_services(self.root, ("sshd",))
+        self.assertEqual(links, [runlevel / "sshd"])
+        self.assertEqual(str((runlevel / "sshd").readlink()), "/etc/init.d/sshd")
+
+    def test_accepts_relative_symlink_with_equivalent_path(self):
+        runlevel = self.root / "etc/runlevels/default"
+        runlevel.mkdir(parents=True)
+        (runlevel / "sshd").symlink_to("../../init.d/./sshd")
+        ensure_services(self.root, ("sshd",))
+
+    def test_rejects_absolute_symlink_target_missing_inside_rootfs(self):
+        runlevel = self.root / "etc/runlevels/default"
+        runlevel.mkdir(parents=True)
+        (runlevel / "sshd").symlink_to("/etc/init.d/missing")
+        with self.assertRaisesRegex(FileNotFoundError, "missing path inside rootfs"):
+            ensure_services(self.root, ("sshd",))
+
+    def test_rejects_relative_symlink_that_escapes_rootfs(self):
+        runlevel = self.root / "etc/runlevels/default"
+        runlevel.mkdir(parents=True)
+        (runlevel / "sshd").symlink_to("../../../../../../tmp/sshd")
+        with self.assertRaisesRegex(ValueError, "escapes"):
+            ensure_services(self.root, ("sshd",))
+
     def test_rejects_regular_file_at_runlevel_entry(self):
         runlevel = self.root / "etc/runlevels/default"
         runlevel.mkdir(parents=True)
@@ -56,19 +85,26 @@ class EnsureOpenRCServicesTests(unittest.TestCase):
         outside.mkdir()
         try:
             (self.root / "etc/runlevels").mkdir(parents=True)
-            (self.root / "etc/runlevels/default").symlink_to(outside, target_is_directory=True)
+            (self.root / "etc/runlevels/default").symlink_to("../../../../tmp/outside", target_is_directory=True)
             with self.assertRaisesRegex(ValueError, "escapes"):
                 ensure_services(self.root, ("sshd",))
         finally:
             (self.root / "etc/runlevels/default").unlink(missing_ok=True)
             outside.rmdir()
 
+    def test_rejects_broken_runlevel_directory_symlink(self):
+        runlevels = self.root / "etc/runlevels"
+        runlevels.mkdir(parents=True)
+        (runlevels / "default").symlink_to("missing-runlevel", target_is_directory=True)
+        with self.assertRaisesRegex(FileNotFoundError, "broken symlink"):
+            ensure_services(self.root, ("sshd",))
+
     def test_rejects_init_script_escape(self):
         outside = self.root.parent / f"{self.root.name}-outside-init"
         outside.write_text("outside", encoding="utf-8")
         try:
             (self.init_dir / "sshd").unlink()
-            (self.init_dir / "sshd").symlink_to(outside)
+            (self.init_dir / "sshd").symlink_to("../../../tmp/outside-init")
             with self.assertRaisesRegex(ValueError, "escapes"):
                 ensure_services(self.root, ("sshd",))
         finally:
