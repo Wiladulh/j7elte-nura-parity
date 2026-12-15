@@ -41,8 +41,7 @@ for package in j7elte-fde j7elte-gpu-soft xorg-server unl0kr; do
 done
 
 for line in \
-  'rc-update add networkmanager default' \
-  'rc-update add sshd default' \
+  'for service in j7elte-usb-recovery networkmanager sshd; do' \
   ': > /etc/j7elte-cbd.disabled' \
   'rc-update del j7elte-cbd default' \
   'rc-update del j7elte-ril default'; do
@@ -70,4 +69,4 @@ for option in BCM4343 USB_OTG USB_EHCI_HCD USB_OHCI_HCD USB_STORAGE; do
   }
 done
 
-printf 'PASS: headless dependencies, explicit OpenRC service packages, modem boot lock, and Wi-Fi/USB kernel options are consistent.\n'
+printf 'PASS: headless dependencies, required OpenRC services, modem boot lock, and Wi-Fi/USB kernel options are consistent.\n'
