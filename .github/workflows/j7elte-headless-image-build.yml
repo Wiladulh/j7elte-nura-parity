@@ -370,7 +370,14 @@ jobs:
           test "$ssh_owner" = "$passwd_owner"
           test "$home_owner" = "$passwd_owner"
           test "$home_mode" = "755"
-          test -e "$mountpoint/etc/j7elte-cbd.disabled"
+
+          # Enforce the modem safety lock in the exported rootfs. The split
+          # pmbootstrap install does not reliably run device post-install hooks.
+          sudo install -D -o root -g root -m 644 /dev/null \
+            "$mountpoint/etc/j7elte-cbd.disabled"
+          test -f "$mountpoint/etc/j7elte-cbd.disabled"
+          test ! -L "$mountpoint/etc/j7elte-cbd.disabled"
+          test "$(sudo stat -c '%a:%u:%g' "$mountpoint/etc/j7elte-cbd.disabled")" = "644:0:0"
           test ! -L "$mountpoint/etc/runlevels/default/j7elte-cbd"
           test ! -L "$mountpoint/etc/runlevels/default/j7elte-ril"
 
