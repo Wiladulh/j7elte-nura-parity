@@ -49,7 +49,10 @@ class USBRecoveryTests(unittest.TestCase):
         self.assertIn("dnsmasq", apkbuild)
         self.assertIn("j7elte-usb-recovery.initd", apkbuild)
         self.assertIn("usb-recovery.nmconnection", apkbuild)
-        self.assertIn("rc-update add j7elte-usb-recovery default", post_install)
+        self.assertIn("for service in j7elte-usb-recovery networkmanager sshd; do", post_install)
+        self.assertIn('rc-update add "$service" default', post_install)
+        self.assertIn("rc-update is required to enable boot services", post_install)
+        self.assertIn("return 1", post_install)
 
 
 if __name__ == "__main__":
