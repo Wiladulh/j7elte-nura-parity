@@ -85,7 +85,7 @@ class EnsureOpenRCServicesTests(unittest.TestCase):
         outside.mkdir()
         try:
             (self.root / "etc/runlevels").mkdir(parents=True)
-            (self.root / "etc/runlevels/default").symlink_to(outside, target_is_directory=True)
+            (self.root / "etc/runlevels/default").symlink_to("../../../../tmp/outside", target_is_directory=True)
             with self.assertRaisesRegex(ValueError, "escapes"):
                 ensure_services(self.root, ("sshd",))
         finally:
@@ -97,7 +97,7 @@ class EnsureOpenRCServicesTests(unittest.TestCase):
         outside.write_text("outside", encoding="utf-8")
         try:
             (self.init_dir / "sshd").unlink()
-            (self.init_dir / "sshd").symlink_to(outside)
+            (self.init_dir / "sshd").symlink_to("../../../tmp/outside-init")
             with self.assertRaisesRegex(ValueError, "escapes"):
                 ensure_services(self.root, ("sshd",))
         finally:
