@@ -93,7 +93,13 @@ blobs.
 
 The rootfs validation explicitly checks that `j7elte-cbd`, `j7elte-ril`,
 `firmware-samsung-j7elte`, the USB recovery service and its NetworkManager
-profile are installed. The firmware APK includes the standalone J700F
+profile are installed. During export provisioning, the workflow explicitly
+creates and validates the root-owned `/etc/j7elte-cbd.disabled` safety marker
+instead of relying on a device package post-install hook being executed by the
+split-image installation path. Both modem services remain absent from the
+OpenRC default runlevel, so the modem does not start automatically.
+
+The firmware APK includes the standalone J700F
 `modem.bin` fallback under
 `/lib/firmware/postmarketos/samsung-j7elte/modem.bin`; packaging checks its
 Samsung TOC header and the image validation checks the installed copy. The CP
