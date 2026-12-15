@@ -92,6 +92,13 @@ class EnsureOpenRCServicesTests(unittest.TestCase):
             (self.root / "etc/runlevels/default").unlink(missing_ok=True)
             outside.rmdir()
 
+    def test_rejects_broken_runlevel_directory_symlink(self):
+        runlevels = self.root / "etc/runlevels"
+        runlevels.mkdir(parents=True)
+        (runlevels / "default").symlink_to("missing-runlevel", target_is_directory=True)
+        with self.assertRaisesRegex(FileNotFoundError, "broken symlink"):
+            ensure_services(self.root, ("sshd",))
+
     def test_rejects_init_script_escape(self):
         outside = self.root.parent / f"{self.root.name}-outside-init"
         outside.write_text("outside", encoding="utf-8")
