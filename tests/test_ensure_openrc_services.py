@@ -51,7 +51,7 @@ class EnsureOpenRCServicesTests(unittest.TestCase):
     def test_accepts_relative_symlink_with_equivalent_path(self):
         runlevel = self.root / "etc/runlevels/default"
         runlevel.mkdir(parents=True)
-        (runlevel / "sshd").symlink_to("../../etc/init.d/sshd")
+        (runlevel / "sshd").symlink_to("../../init.d/./sshd")
         ensure_services(self.root, ("sshd",))
 
     def test_rejects_absolute_symlink_target_missing_inside_rootfs(self):
