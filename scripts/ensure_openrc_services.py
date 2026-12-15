@@ -11,17 +11,36 @@ from resolve_rootfs_path import resolve as resolve_rootfs_guest_path
 DEFAULT_SERVICES = ("j7elte-usb-recovery", "networkmanager", "sshd")
 
 
+def ensure_guest_directory(root: Path, guest_path: str) -> Path:
+    """Create a guest directory without following unchecked host-side symlinks."""
+    parts = [part for part in guest_path.split("/") if part]
+    current_guest = ""
+    for part in parts:
+        current_guest += f"/{part}"
+        try:
+            resolved = Path(resolve_rootfs_guest_path(str(root), current_guest))
+        except FileNotFoundError:
+            candidate = root / current_guest.lstrip("/")
+            if candidate.is_symlink():
+                raise FileNotFoundError(
+                    f"broken symlink in OpenRC directory path: {current_guest}"
+                )
+            parent_guest = current_guest.rsplit("/", 1)[0] or "/"
+            parent = Path(resolve_rootfs_guest_path(str(root), parent_guest))
+            resolved = parent / part
+            resolved.mkdir()
+        if not resolved.is_dir():
+            raise ValueError(f"OpenRC directory component is not a directory: {current_guest}")
+    return Path(resolve_rootfs_guest_path(str(root), guest_path))
+
+
 def ensure_services(rootfs: Path, services: tuple[str, ...] = DEFAULT_SERVICES) -> list[Path]:
     root = rootfs.resolve(strict=True)
     if not root.is_dir():
         raise ValueError(f"rootfs is not a directory: {rootfs}")
 
     runlevel_guest = "/etc/runlevels/default"
-    runlevel = root / "etc/runlevels/default"
-    runlevel.mkdir(parents=True, exist_ok=True)
-    resolved_runlevel = Path(resolve_rootfs_guest_path(str(root), runlevel_guest))
-    if not resolved_runlevel.is_dir():
-        raise ValueError("OpenRC default runlevel path is not a directory")
+    runlevel = ensure_guest_directory(root, runlevel_guest)
 
     validated: list[Path] = []
     for service in services:
@@ -42,13 +61,14 @@ def ensure_services(rootfs: Path, services: tuple[str, ...] = DEFAULT_SERVICES) 
         actual_target = str(link.readlink())
         if not actual_target:
             raise ValueError(f"OpenRC symlink has an empty target: {service}")
-        if actual_target.startswith("/"):
-            target_guest = actual_target
-        else:
-            target_guest = f"{runlevel_guest}/{actual_target}"
+        target_guest = (
+            actual_target
+            if actual_target.startswith("/")
+            else f"{runlevel_guest}/{actual_target}"
+        )
 
-        # Resolve using guest-root semantics: an absolute symlink such as
-        # /etc/init.d/sshd refers to the target image, never the host's /etc.
+        # Absolute guest symlinks must resolve inside the target rootfs,
+        # never against the host's /etc.
         resolved_link = Path(resolve_rootfs_guest_path(str(root), target_guest))
         if resolved_link != resolved_init:
             raise ValueError(
