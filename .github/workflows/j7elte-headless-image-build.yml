@@ -407,12 +407,16 @@ jobs:
 
           archive_tmp="$RUNNER_TEMP/j7elte-headless-export.tar.gz"
           tar --dereference --sparse -czf "$archive_tmp" -C "$EXPORT_DIR" .
+          archive_listing="$RUNNER_TEMP/j7elte-headless-export-files.txt"
+          tar -tzf "$archive_tmp" > "$archive_listing"
           for artifact in boot.img samsung-j7elte-boot.img samsung-j7elte-root.img initramfs vmlinuz build-info.txt; do
-            if ! tar -tzf "$archive_tmp" | grep -Fqx "./$artifact"; then
+            if ! grep -Fqx "./$artifact" "$archive_listing"; then
               printf 'Required file is missing from dereferenced image archive: %s\n' "$artifact" >&2
+              cat "$archive_listing" >&2
               exit 1
             fi
           done
+          rm -f "$archive_listing"
           age -R "$HOME/.ssh/j7elte.pub" -o "$encrypted" "$archive_tmp"
           rm -f "$archive_tmp"
           sha256sum "$encrypted" > "$encrypted.sha256"
