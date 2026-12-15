@@ -20,6 +20,11 @@ def ensure_guest_directory(root: Path, guest_path: str) -> Path:
         try:
             resolved = Path(resolve_rootfs_guest_path(str(root), current_guest))
         except FileNotFoundError:
+            candidate = root / current_guest.lstrip("/")
+            if candidate.is_symlink():
+                raise FileNotFoundError(
+                    f"broken symlink in OpenRC directory path: {current_guest}"
+                )
             parent_guest = current_guest.rsplit("/", 1)[0] or "/"
             parent = Path(resolve_rootfs_guest_path(str(root), parent_guest))
             resolved = parent / part
